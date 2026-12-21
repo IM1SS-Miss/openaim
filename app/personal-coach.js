@@ -260,6 +260,41 @@
     return box;
   }
 
+  function comparison() {
+    const box = node('article', null, 'coach-comparison');
+    const table = node('table');
+    table.createCaption().textContent = '初测与复测对比';
+    const head = table.createTHead().insertRow();
+    for (const title of ['能力', '初测', '复测', '变化（百分点）']) {
+      const th = node('th', title);
+      th.scope = 'col';
+      head.append(th);
+    }
+    const body = table.createTBody();
+    const baseline = view.cycle.points[0];
+    for (const item of view.items) {
+      if (!item.reviewed) continue;
+      const initial = baseline.items.find(row => row.ability === item.ability);
+      const row = body.insertRow();
+      const label = node('th', names[item.ability]);
+      label.scope = 'row';
+      label.append(node('small', maps[item.ability]));
+      row.append(label);
+      row.insertCell().textContent = initial?.value == null ? '—' : pct(initial.value);
+      row.insertCell().textContent = item.valid === 3 && item.median != null ? pct(item.median) : '—';
+      const change = row.insertCell();
+      if (item.delta == null) {
+        change.textContent = item.issue || initial?.issue || `复测仅 ${item.valid}/3 轮有效`;
+        change.className = 'warning';
+      } else {
+        change.textContent = `${item.delta > 0 ? '+' : ''}${item.delta.toFixed(1)}`;
+        if (item.delta !== 0) change.className = item.delta > 0 ? 'delta' : 'warning';
+      }
+    }
+    box.append(table, node('p', '每项取 3 轮有效计分的命中率中位数。只计算同条件下的变化，缺少完整数据时显示「—」。', 'limit'));
+    return box;
+  }
+
   function render() {
     const { state, next, last, progress, total, items } = view;
     const ongoing = state === 'active' || state === 'paused';
@@ -268,7 +303,8 @@
     const head = node('header');
     head.append(node('small', `个人教练   /   协议 v${view.version}   ·   仅本机保存`), button('返回大厅  ×', close));
     const banner = node('section');
-    banner.append(node('h2', title), node('b', `${progress} / ${total} 轮`));
+    const compared = complete && view.baselineId;
+    banner.append(node('h2', compared ? '复测报告' : title), node('b', `${progress} / ${total} 轮`));
     const track = node('div', null, 'track');
     for (let i = 0; i < total; i++) track.append(node('i', '', i < progress ? 'done' : i === progress && ongoing ? 'next' : ''));
     const actions = node('footer');
@@ -287,7 +323,7 @@
     if (ongoing && next) info.append(node('b', `下一轮 · ${maps[next.ability]}  /  ${next.phase === 'warmup' ? '熟悉操作，不计分' : `计分 ${progress % 4}/3`}`));
     if (last) info.append(node('p', `上一轮${last.phase === 'warmup' ? '（熟悉）' : ''}：${last.issue || `命中 ${last.hits} / ${last.shots} 枪`}`, last.issue ? 'warning' : ''));
     info.append(node('p', 'Web 引擎 · Vandal · 每轮限时 60 秒。每项先熟悉 1 轮，再测 3 轮。命中率 = 命中枪数 ÷ 总枪数。'));
-    if (!complete) info.append(node('p', '请先确认灵敏度、准星、分辨率和帧率稳定。结算后返回大厅继续，中途退出需重练本轮。'));
+    if (!complete) info.append(node('p', '请先确认灵敏度、准星、分辨率和帧率稳定。结算后点「下一项」继续，中途退出需重练本轮。'));
     const grid = node('div', null, 'cards');
     const gaps = node('div', null, 'gaps');
     for (const item of items) {
@@ -301,7 +337,7 @@
     const plan = complete ? planPanel(view.recommendation, view.plan) : null;
     if (view.plan && !view.plan.closed) actions.replaceChildren(node('span', '完成或跳过剩余练习后可复测。'));
     const review = view.cycle && (!view.plan || view.plan.closed) ? view.cycle : null;
-    panel.replaceChildren(head, banner, track, info, notice, dataPanel(), ...(review ? [cyclePanel(review)] : []),
+    panel.replaceChildren(head, banner, track, ...(compared ? [comparison()] : []), info, notice, dataPanel(), ...(review ? [cyclePanel(review)] : []),
       ...(plan ? [plan] : []), ...(review ? [matchPanel(review)] : []), grid, gaps, actions);
     panel.querySelector('.primary')?.focus({ preventScroll: true });
   }
@@ -335,10 +371,18 @@
     } finally { busy = false; }
   }
 
+  function resultStep(planId) {
+    if (planId) return view.plan.closed ? { label: '查看复盘' } :
+      { label: '下一项', detail: `练习 ${view.plan.index + 1}/${view.plan.rounds}`, next: { planId, index: view.plan.index } };
+    if (view.next) return { label: '下一项', next: {},
+      detail: `${maps[view.next.ability]} · ${view.next.phase === 'warmup' ? '熟悉轮' : `计分 ${view.progress % 4}/3`}` };
+    return view.baselineId ? { label: '查看对比表' } : { label: '进入复测', retest: true };
+  }
+
   function launch({ token, scene, index, id, planId }) {
     const lobby = window.__aimLobby;
     if (!lobby?.ready() || window.__aimPlaylist?.live) throw new Error('请先结束训练列表并返回大厅');
-    let raw, seen = false, bound = false, saving;
+    let raw, seen = false, bound = false, saving, step, advance, control, resultActions;
     const start = Date.now();
     const matches = record => record?.shareCode === scene.shareCode && record.sceneHash === scene.sceneHash;
     const current = {
@@ -362,6 +406,9 @@
             stable: state.settingsDirty?.value === false };
           saving = run('finish', { token, id, index, planId, result: { ...raw, settings, source, eligible, engine: 'web', watched: false,
             end: record.end, shareCode: record.shareCode, sceneHash: record.sceneHash } });
+          saving.then(error => {
+            if (!error) step = { ...resultStep(planId), saved: localStorage.getItem(key) };
+          });
           delete window.__aimCoachRun;
         } catch { saving = Promise.resolve('设置读取失败，请重练本轮'); }
       },
@@ -376,10 +423,38 @@
     const timer = setInterval(async () => {
       const playing = document.body.classList.contains('al-training-active');
       seen ||= playing;
+      const actions = document.querySelector('.al-result-overlay .al-run-actions');
+      if (actions && step && !control && !window.__aimPlaylist?.live) {
+        const again = actions.querySelector('.al-primary-btn');
+        const back = actions.querySelector('.al-secondary-btn');
+        if (again && back) {
+          resultActions = actions;
+          control = button(step.label, () => {
+            if (advance || busy || back.disabled) return;
+            advance = step;
+            control.disabled = true;
+            back.click();
+          }, 'coach-next');
+          if (step.detail) control.append(node('small', step.detail));
+          again.after(control);
+        }
+      }
+      // The game's own replay is a free round. Never attach this result's shortcut to its successor.
+      if (resultActions && resultActions !== actions) control.remove();
+      if (actions) return;
       if (playing || !lobby.ready() || (!seen && !saving && Date.now() - start < 30000)) return;
       clearInterval(timer);
       if (window.__aimCoachRun === current) delete window.__aimCoachRun;
-      open(saving ? await saving : '没有收到匹配的完整结算，本轮未计入，请重练');
-    }, 350);
+      const error = saving ? await saving : '没有收到匹配的完整结算，本轮未计入，请重练';
+      if (error || !advance || !(advance.next || advance.retest)) return open(error);
+      // Always launch through the coach session, even when the map stays the same.
+      if (advance.retest) {
+        const failed = await run('start', { retest: true }, '', advance.saved);
+        if (failed) return open(failed);
+        advance.saved = localStorage.getItem(key);
+      }
+      const failed = await run('launch', advance.next, '', advance.saved);
+      if (failed) open(failed);
+    }, 180);
   }
 })();
