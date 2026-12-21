@@ -45,13 +45,7 @@ function summary(data, p) {
   const skipped = history.filter(c => c.state === 'skipped').length;
   const index = slot;
   const interrupted = history.length - index;
-  const advice = p.feedback === 'fatigued' ? '今天先休息，下次减量，不补练。' :
-    p.feedback === 'rushed' ? '动作偏仓促，下次切换到减压，慢一点确认目标。' :
-    skipped ? '跳过的轮次不算失败，下次按可用时间重新安排。' :
-    p.feedback === 'steady' && runs.length >= 2 && runs.slice(-2).every(r => r.met) ?
-      '连续两轮达标，且自评动作稳定。下次可用标准节奏，进步需另行复测。' :
-      '先保持当前难度，连续两轮达标且动作稳定后再考虑恢复标准节奏。';
-  return { ...p, advice, name: entry?.name, ability: scene.ability, runs, skipped, index, interrupted,
+  return { ...p, name: entry?.name, ability: scene.ability, runs, skipped, index, interrupted,
     plannedSec: 60 * p.rounds + 30 * (p.rounds - 1), closed: index === p.rounds,
     playedSec: runs.every(r => r.seconds !== null) ? runs.reduce((sum, r) => sum + r.seconds, 0) : null };
 }
@@ -65,7 +59,8 @@ function apply(set, data, view, action, now) {
     check(rec?.scene && action.id === view.id, rec?.message || '评估已变化，请重新打开');
     const { budgetMin, tired } = action;
     check(Number.isSafeInteger(budgetMin) && budgetMin > 0 && budgetMin <= 1440 && typeof tired === 'boolean', '请填写有效时间和状态');
-    const rounds = Math.min(tired ? 2 : 4, Math.floor((budgetMin * 60 + 30) / 90));
+    const adjustment = view.cycle?.adjustment;
+    const rounds = Math.min(adjustment?.cap ?? 4, tired ? 2 : 4, Math.floor((budgetMin * 60 + 30) / 90));
     const known = data.scenes.find(s => s.id === rec.scene.id);
     check(!known || same(known, rec.scene), '本地场景版本不一致');
     if (!known) data.scenes.push(rec.scene);
@@ -74,14 +69,14 @@ function apply(set, data, view, action, now) {
     check(!diagnosis || same(diagnosis, rec.record), '诊断证据已变化，请复测');
     if (!diagnosis) data.diagnoses.push(rec.record);
     data.plans.push({ id: model.newId(), version: 2, diagnosisId: rec.record.id, goal: rec.goal,
-      sceneId: rec.scene.id, budgetMin, rounds, createdAt: now, tired, pace: tired ? 'slow' : 'normal', feedback: null });
+      sceneId: rec.scene.id, budgetMin, rounds, createdAt: now, tired, pace: tired ? 'slow' : (adjustment?.pace ?? 'normal'), feedback: null });
     return;
   }
   check(active && action.id === view.id && action.planId === p.id && action.index === active.index, '计划进度已变化');
   const diagnosis = data.diagnoses.find(d => d.id === p.diagnosisId);
   check(diagnosis.roundIds.some(id => data.rounds.some(r => r.id === id && r.assessmentId === view.id)), '本次评估已变化');
   if (action.type === 'feedback') {
-    check(active.closed && active.runs.length && ['steady', 'rushed', 'fatigued'].includes(action.feedback), '请先结束本次训练');
+    check(active.closed && active.runs.length && ['steady', 'rushed', 'fatigued', 'bored', 'difficult'].includes(action.feedback), '请先结束本次训练');
     p.feedback = action.feedback;
     return;
   }

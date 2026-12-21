@@ -4,6 +4,7 @@ const { catalog, selectBaseline, matchesReview } = require('./personal-coach-sce
 const { isDeepStrictEqual: same } = require('node:util');
 const { diagnose } = require('./personal-coach-diagnosis.cjs');
 const plan = require('./personal-coach-plan.cjs');
+const cycle = require('./personal-coach-cycle.cjs');
 const protocol = 1;
 const sequence = ['placement', 'duel'].flatMap(ability =>
   ['warmup', 'scored', 'scored', 'scored'].map(phase => ({ ability, phase })));
@@ -70,6 +71,13 @@ function report(data, a) {
     next: sequence[rows.length] ?? null, items };
 }
 
+function withCycle(set, data, a, view, now) {
+  view.recommendation = plan.recommendation(set, view);
+  if (a?.state === 'completed') view.cycle = cycle.review(data, view, now, prior => report(data, prior));
+  if (view.plan?.closed && view.cycle) view.plan.advice = view.cycle.adjustment.reason;
+  return view;
+}
+
 function transition(set, raw, action, now = Date.now()) {
   const data = raw === null ? model.empty() : model.validate(JSON.parse(raw));
   let a = data.assessments.at(-1);
@@ -83,10 +91,15 @@ function transition(set, raw, action, now = Date.now()) {
   let launch;
   const latest = plan.summary(data, data.plans.at(-1));
   if (action.type === 'start') check(!latest || latest.closed, '请先完成或跳过剩余练习');
-  if (['plan', 'skip', 'pace', 'rest', 'feedback'].includes(action.type) ||
+  if (action.type === 'match') {
+    check(a?.state === 'completed' && a.id === action.id && (!latest || latest.closed), '请在训练结束后重新打开报告');
+    cycle.record(data, a, action, now);
+  } else if (['plan', 'skip', 'pace', 'rest', 'feedback'].includes(action.type) ||
       (action.planId && ['launch', 'finish'].includes(action.type))) {
     check(a?.state === 'completed', '请先完成评估');
-    launch = plan.apply(set, data, report(data, a), action, now);
+    const currentView = report(data, a);
+    if (action.type === 'plan') withCycle(set, data, a, currentView, now);
+    launch = plan.apply(set, data, currentView, action, now);
   } else switch (action.type) {
     case 'read': break;
     case 'start': {
@@ -146,7 +159,7 @@ function transition(set, raw, action, now = Date.now()) {
   }
   const current = plan.summary(data, data.plans.at(-1));
   if (current && (!current.closed || view.items.some(item => item.diagnosis?.record?.id === current.diagnosisId))) view.plan = current;
-  view.recommendation = plan.recommendation(set, view);
+  withCycle(set, data, a, view, now);
   return { raw: model.exportData(data), view, launch };
 }
 // A launch is intentionally ephemeral. Reloading or pausing drops it, not the last saved round.

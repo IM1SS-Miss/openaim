@@ -24,8 +24,8 @@ function player(initial = null) {
   let raw = initial, view, clock = 1000;
   if (initial) {
     const saved = JSON.parse(initial);
-    for (const group of ['assessments', 'rounds', 'plans', 'completions']) {
-      for (const row of saved[group]) clock = Math.max(clock, row.startedAt ?? row.createdAt ?? row.at ?? 0);
+    for (const group of ['assessments', 'rounds', 'plans', 'completions', 'matchReports']) {
+      for (const row of saved[group] ?? []) clock = Math.max(clock, row.startedAt ?? row.createdAt ?? row.at ?? 0);
     }
   }
   function act(type, props = {}, source = set) {

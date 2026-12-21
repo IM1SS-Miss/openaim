@@ -122,20 +122,21 @@
       if (runs.length) {
         const feedback = buttons();
         feedback.append(node('span', '这次能按提示完成动作吗？'));
-        for (const [key, text] of [['steady', '能稳定做到'], ['rushed', '有些仓促'], ['fatigued', '感到疲劳']]) {
+        for (const [key, text] of [['steady', '能稳定做到'], ['rushed', '有些仓促'], ['fatigued', '感到疲劳'], ['difficult', '难度偏高'], ['bored', '有点枯燥']]) {
           const b = button(text, () => action('feedback', { feedback: key }));
           b.setAttribute('aria-pressed', String(key === plan.feedback));
           feedback.append(b);
         }
         box.append(feedback);
       }
-      box.append(node('p', plan.advice, 'delta'));
     }
     if (!rec?.scene) {
       if (rec?.message) box.append(node('p', rec.message));
       return box;
     }
     box.append(node('h3', `${plan ? '再次练习' : '今日训练'} · ${rec.name}`), node('p', rec.record.observation), node('b', rec.goal));
+    const next = view.cycle?.adjustment;
+    if (next) box.append(node('p', '建议：' + paceName(next.pace) + ' · 最多 ' + next.cap + ' 轮，按可用时间缩短。'));
     const options = buttons();
     const budget = node('input');
     budget.type = 'number'; budget.min = '1'; budget.max = '1440'; budget.value = String(plan?.budgetMin ?? 5);
@@ -144,6 +145,63 @@
     const status = node('label'); status.append(tired, ' 今天有些累（减压，最多 2 轮）');
     options.append(label, status, button('生成计划', () => run('plan', { budgetMin: budget.valueAsNumber, tired: tired.checked }), plan ? '' : 'primary'));
     box.append(options);
+    return box;
+  }
+
+  function cyclePanel(c) {
+    const box = node('article', null, 'coach-cycle');
+    const a = c.adjustment;
+    box.append(node('h3', c.due ? '周期检查 · 建议复测' : '周期检查'),
+      node('p', `${a.kind} · ${a.reason}`, 'delta'));
+    if (c.due) box.append(node('p', c.dueReason, 'warning'));
+    if (c.planned) box.append(node('p', `${c.previous ? '上' : '本'}周期已结束计划 · 完成 ${c.completed}/${c.planned} 轮（${pct(c.completed / c.planned * 100)}） · 实练 ${time(c.seconds)}`));
+    const history = node('details');
+    history.append(node('summary', `基准趋势 · 初测及 ${c.points.length - 1} 次复测`),
+      node('p', '按原始初测比较命中率中位数。极差是三轮最高和最低命中率之差，单位为百分点。'));
+    for (const [i, point] of c.points.entries()) {
+      history.append(node('b', `${date(point.at)} · ${i ? `复测 ${i}` : '初测'}`));
+      for (const row of point.items) {
+        const change = row.delta == null ? '' : ` · 较初测 ${row.delta > 0 ? '+' : ''}${row.delta.toFixed(1)} 个百分点`;
+        const value = row.issue ? `不可比：${row.issue}` : `${pct(row.value)} · 极差 ${row.spread.toFixed(1)}${change}`;
+        history.append(node('div', `${names[row.ability]} · ${value}`, row.issue ? 'warning' : ''));
+      }
+    }
+    box.append(history, node('p', '满 7 天或练过 3 次后提醒复测。波动门槛为 20 个百分点（试行）。', 'limit'));
+    return box;
+  }
+
+  function matchPanel(c) {
+    const box = node('article', null, 'coach-match');
+    box.append(node('h3', '对局自评'), node('p', '由你填写，仅用于下局观察，不计入训练成绩。'));
+    const goals = { headLine: '清角前预置头线', stop: '第一枪前停稳', angle: '守住一个角度再开火' };
+    const levels = { easy: '轻松', medium: '一般', hard: '吃力' };
+    if (c.matches.length) {
+      const history = node('details');
+      history.append(node('summary', `查看 ${c.matches.length} 条自评`));
+      for (const m of [...c.matches].reverse()) {
+        history.append(node('div', `${date(m.createdAt)} · ${goals[m.goal]} · ${m.opportunities ? `成功 ${m.successes}/${m.opportunities} 次` : '无机会'} · ${levels[m.difficulty]}`));
+      }
+      box.append(node('p', c.transfer, 'delta'), history);
+    }
+    const fields = node('div', null, 'plan-actions');
+    function field(title, options) {
+      const label = node('label', title + ' ');
+      const control = node(options ? 'select' : 'input');
+      if (options) {
+        for (const [value, text] of Object.entries(options)) control.add(new Option(text, value));
+      } else { control.type = 'number'; control.min = '0'; control.step = '1'; }
+      label.append(control); fields.append(label);
+      return control;
+    }
+    const goal = field('目标', goals);
+    goal.value = c.matches.at(-1)?.goal ?? (view.recommendation?.scene?.ability === 'duel' ? 'angle' : 'headLine');
+    const opportunities = field('机会次数');
+    const successes = field('成功次数');
+    const difficulty = field('主观难度', levels);
+    difficulty.value = 'medium';
+    fields.append(button('保存自评', () => run('match', { previous: c.previousMatch, goal: goal.value,
+      opportunities: opportunities.valueAsNumber, successes: successes.valueAsNumber, difficulty: difficulty.value })));
+    box.append(fields);
     return box;
   }
 
@@ -187,7 +245,9 @@
     }
     const plan = complete ? planPanel(view.recommendation, view.plan) : null;
     if (view.plan && !view.plan.closed) actions.replaceChildren(node('span', '完成或跳过剩余练习后可复测。'));
-    panel.replaceChildren(head, banner, track, info, notice, ...(plan ? [plan] : []), grid, gaps, actions);
+    const review = view.cycle && (!view.plan || view.plan.closed) ? view.cycle : null;
+    panel.replaceChildren(head, banner, track, info, notice, ...(review ? [cyclePanel(review)] : []),
+      ...(plan ? [plan] : []), ...(review ? [matchPanel(review)] : []), grid, gaps, actions);
     panel.querySelector('.primary')?.focus({ preventScroll: true });
   }
 
@@ -203,13 +263,14 @@
       if (raw !== localStorage.getItem(key)) throw new Error('本地记录已变化，请重新打开');
       if (type !== 'read' && (type !== 'launch' || extra.planId)) localStorage.setItem(key, data.raw);
       view = data.view;
-      notice.textContent = message;
+      notice.textContent = type === 'match' ? '对局自评已保存，仅在本机可见。' : message;
       if (data.launch) launch(data.launch);
       else if (panel.open) render();
       return '';
     } catch (err) {
       const error = `未保存本次操作：${err.message.split('Error: ').at(-1)}`;
       notice.textContent = error;
+      notice.scrollIntoView({ block: 'nearest' });
       return error;
     } finally { busy = false; }
   }

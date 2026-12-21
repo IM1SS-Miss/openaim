@@ -47,6 +47,8 @@ const conditions = {
 };
 function validate(data) {
   const groups = ['scenes', 'assessments', 'rounds', 'diagnoses', 'plans', 'completions'];
+  // Earlier v1 backups have no player reports. Only extend the document on first entry.
+  if (data && Object.hasOwn(data, 'matchReports')) groups.push('matchReports');
   fields(data, { schemaVersion: oneOf(1), ...Object.fromEntries(groups.map(k => [k, Array.isArray])) });
   const byId = {};
   for (const group of groups) {
@@ -105,7 +107,7 @@ function validate(data) {
     fields(p, { id: text, version: positive, diagnosisId: ref('diagnoses'), budgetMin: positive,
       goal: text, sceneId: ref('scenes'), rounds: positive,
       ...(p.version === 2 ? { createdAt: count, pace: oneOf('slow', 'normal'), tired: oneOf(true, false),
-        feedback: nullable(oneOf('steady', 'rushed', 'fatigued')) } : {}) });
+        feedback: nullable(oneOf('steady', 'rushed', 'fatigued', 'bored', 'difficult')) } : {}) });
     if (p.version === 2) {
       requireValid(p.budgetMin <= 1440 && p.rounds <= (p.tired ? 2 : 4) && p.rounds * 60 + (p.rounds - 1) * 30 <= p.budgetMin * 60, 'plan budget');
       const target = byId.scenes.get(p.sceneId).ability;
@@ -148,6 +150,13 @@ function validate(data) {
   }
   for (const plan of data.plans) {
     if (plan.version === 2 && plan.feedback) requireValid(completed.get(plan.id) === plan.rounds, 'early feedback');
+  }
+  for (const m of data.matchReports ?? []) {
+    fields(m, { id: text, version: oneOf(1), assessmentId: ref('assessments'), createdAt: count,
+      goal: oneOf('headLine', 'stop', 'angle'), opportunities: count, successes: count,
+      difficulty: oneOf('easy', 'medium', 'hard') });
+    const a = byId.assessments.get(m.assessmentId);
+    requireValid(a.state === 'completed' && a.startedAt <= m.createdAt && m.successes <= m.opportunities, 'match report');
   }
   return data;
 }
