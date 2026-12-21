@@ -348,6 +348,7 @@
       b.append(mapPic(r.id), mapIcon(r.id), el("span", "nm", r.m || "All maps"), el("span", "n", String(r.n)));
       return b;
     }));
+    if (window.__aimScenes) head.after(window.__aimScenes.entry());
     if (window.__aimCoach) head.after(window.__aimCoach.entry());
     // playlist-v1: Playlists strip above Create (playlist.js owns the page).
     if (window.__aimPlaylist) {
@@ -904,6 +905,7 @@
 <div class="es-ml-under"><label class="es-ml-search"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="6" cy="6" r="4.4"/><path d="m9.4 9.4 4 4"/></svg><input type="text" placeholder="Search drills" aria-label="Search drills" spellcheck="false"></label><div class="es-ml-sort"></div></div></div>
 <section class="es-ml-stage"><div class="es-ml-plan"></div><div class="es-ml-foot"></div></section>
 <div class="es-ml-scene" aria-hidden="true"><i></i><img alt="" draggable="false" hidden><div><h2></h2><p></p></div></div><div class="es-ml-fanedge"></div><div class="es-ml-fan" inert></div>`;
+    if (window.__aimScenes) root.querySelector('.es-ml-banner').after(window.__aimScenes.entry());
     if (window.__aimCoach) root.querySelector(".es-ml-banner").after(window.__aimCoach.entry());
     root.querySelector(".es-ml-banner").addEventListener("pointerenter", () => {
       const g = S.map && groups.find((x) => x.v.map === S.map);

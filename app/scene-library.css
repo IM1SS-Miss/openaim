@@ -1,0 +1,25 @@
+.coach-entry.scene-entry::before { transform: none; border-color: #62dcca; }
+.coach-entry.scene-entry::after { content: '自由训练  ›'; }
+#scene-library {
+  color-scheme: dark; width: min(780px, 92vw); max-height: 86vh; overflow: auto;
+  box-sizing: border-box; margin: auto; padding: 24px; background: #10151d;
+  border: 1px solid #36404e; border-top: 3px solid #62dcca; color: #bdcbd8;
+  font: 14px/1.55 'Microsoft YaHei UI', sans-serif; text-align: left; user-select: text;
+}
+#scene-library::backdrop { background: #060911cb; }
+#scene-library :is(header, article, .scene-tools) { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+#scene-library :is(header, article) { justify-content: space-between; }
+#scene-library :is(h2, strong) { margin: 0; font-weight: 700; color: white; }
+#scene-library article { padding: 16px 0; border-top: 1px solid #334150; }
+#scene-library article > div:first-child { flex: 1 1 240px; overflow-wrap: anywhere; }
+#scene-library :is(span, small) { display: block; color: #acbdcf; }
+#scene-library strong { font-size: 17px; }
+#scene-library :is(button, select) {
+  padding: 9px 14px; border: 1px solid #395063; background: #202c38; color: #fff;
+  font: 600 14px/1.4 'Microsoft YaHei UI', sans-serif; cursor: pointer;
+}
+#scene-library .scene-go { color: #091918; background: #62dcca; }
+#scene-library .scene-delete { background: #a62d41; }
+#scene-library :is(button, select):is(:hover, :focus-visible) { outline: 2px solid white; }
+#scene-library [role=status] { color: #ffce8c; }
+#scene-library .scene-empty { padding: 28px; border: 1px dashed #395063; text-align: center; }

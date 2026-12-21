@@ -89,7 +89,7 @@ const HIDE_CSS = `
 const UI_CSS = fs.readFileSync(path.join(__dirname, "ui.css"), "utf-8");
 // Esports broadcast look for the whole app (lobby, results, HUD, menus, studio).
 // match-lobby-v1: VALORANT Training as one screen (match-lobby.js / match-lobby.css).
-const THEME_CSS = ["theme-esports.css", "match-lobby.css", "personal-coach.css", "playlist.css", "workshop-layout.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
+const THEME_CSS = ["theme-esports.css", "match-lobby.css", "personal-coach.css", "scene-library.css", "playlist.css", "workshop-layout.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
 const drillPlan = require("./drill-plan"); // drill-plan-v1: bot spots for the lobby's drill map
 const drill3d = require("./drill-3d"); // workshop-3d-v1: 3D card pictures in the Community Workshop
 const DRILL_3D_DIR = () => path.join(app.getPath("userData"), "drill-3d");
@@ -300,6 +300,7 @@ const UI_SCRIPTS = [
   ["BUDDY COLLECTION", BUDDY_COLLECTION_JS],
   ["AIM RUSH BOTS", AIM_RUSH_BOTS_JS],
   ["PERSONAL COACH", COACH_JS],
+  ["SCENE LIBRARY", fs.readFileSync(path.join(__dirname, "scene-library.js"), "utf8")],
   ["MATCH LOBBY", MATCH_LOBBY_JS],
   ["NATIVE ROUND", NATIVE_ROUND_UI_JS],
   ["PLAYLIST", PLAYLIST_JS],
@@ -578,7 +579,7 @@ async function loadCommunityCards() {
   }
   // Bundled training scenarios are seeded in the local service for testing,
   // but they are not community uploads and have their own scene source.
-  const uploads = items.filter((item) => !trainingSet.scenes[item.shareCode]);
+  const uploads = items.filter((item) => !trainingSet.scenes[item.shareCode] && !imports().has(item.shareCode));
   for (const item of uploads) {
     communityItems.set(item.shareCode, item); // workshop-download-v1
     // description-v1: a downloaded drill takes the creator's newer name and description
@@ -723,6 +724,44 @@ function drillChanges(code, scene) {
   if (t.trBots || t.trSpeed || t.trDist || t.trMove) out.push("tracking settings were changed");
   return out;
 }
+const { createLibrary, LIMIT: importLimit } = require('./scene-library.cjs');
+let importedScenes;
+function imports() {
+  if (!importedScenes) {
+    const maps = new Set(trainingSet.items.map(i => i.mapId).filter(Boolean));
+    const reserved = code => !!trainingSet.scenes[code] || !!resolve(SCENE_PREFIX + code)[1] ||
+      downloads().has(code) || communityItems.has(code) || studio.all().some(e => e.item.shareCode === code) ||
+      code === '00000000000000c0';
+    importedScenes = createLibrary(path.join(app.getPath('userData'), 'scene-imports'), maps, reserved);
+  }
+  return importedScenes;
+}
+ipcMain.handle('aim:scene-library', async (event, action, value) => {
+  if (new URL(event.senderFrame.url).origin !== ORIGIN) throw Error('仅支持本地大厅');
+  const library = imports();
+  const parent = BrowserWindow.fromWebContents(event.sender);
+  const filters = [{ name: '训练场景', extensions: ['json'] }];
+  if (action === 'list') return library.list();
+  if (action === 'import') {
+    const { canceled, filePaths } = await dialog.showOpenDialog(parent, { title: '导入训练场景', filters, properties: ['openFile'] });
+    if (canceled || !filePaths.length) return null;
+    const file = filePaths[0];
+    const stat = await fs.promises.stat(file);
+    if (!stat.isFile() || stat.size > importLimit || path.extname(file).toLowerCase() !== '.json') throw Error('请选择不超过 8 MB 的 JSON 文件');
+    return library.add(await fs.promises.readFile(file, 'utf8'), value);
+  }
+  if (action === 'export') {
+    const raw = library.exportRaw(value);
+    const { canceled, filePath } = await dialog.showSaveDialog(parent, { title: '导出原始场景', filters, defaultPath: 'scene-' + value + '.json' });
+    if (canceled || !filePath) return false;
+    if (path.extname(filePath).toLowerCase() !== '.json') throw Error('请使用 .json 文件名');
+    try { await fs.promises.writeFile(filePath, raw, { flag: 'wx' }); }
+    catch { throw Error('请使用新文件名并检查目录权限'); }
+    return true;
+  }
+  if (action === 'remove') return library.remove(value);
+  throw Error('未知场景操作');
+});
 const coachSessions = new WeakMap();
 ipcMain.handle("aim:coach:export", async (event, raw) => {
   if (new URL(event.senderFrame.url).origin !== ORIGIN) throw new Error("仅支持本地大厅");
@@ -746,7 +785,7 @@ ipcMain.handle("aim:coach:assessment", (event, raw, action) => {
   if (!coachSessions.has(sender)) coachSessions.set(sender, require("./personal-coach-assessment.cjs").createSession());
   const checkDrill = code => {
     if (!trainingSet.scenes[code] || drillChanges(code, trainingSet.scenes[code]).length ||
-        [reviewPreview, studio.recording(), ...studio.all(), ...downloadedList()].some(x => x?.item?.shareCode === code)) {
+        [reviewPreview, studio.recording(), ...studio.all(), ...downloadedList(), ...imports().all()].some(x => x?.item?.shareCode === code)) {
       throw new Error("请还原场景难度、时长与规则，并检查同名本地副本");
     }
   };
@@ -1078,7 +1117,7 @@ async function handle(req, res) {
   // The training list also carries the player's Studio drills (studio-store.js), newest first,
   // and while you record a copycat's run, the recording scene.
   const rec = studio.recording();
-  const mine = [reviewPreview, rec, ...studio.all(), ...downloadedList()].filter(Boolean); // workshop-download-v1: downloads last
+  const mine = [reviewPreview, rec, ...studio.all(), ...downloadedList(), ...imports().all()].filter(Boolean); // workshop-download-v1: downloads last
   // Community pictures from the workshop service: a cover the moderator set
   // (/pw/covers/<code>-<version>[-s].jpg, the address the page builds from coverCode)
   // and a creator's Discord picture (/api/local/workshop/avatar/<code>).
@@ -1751,6 +1790,7 @@ ipcMain.handle("aim:playlist:share", async (_event, pl) => {
   if (!pl || typeof pl !== "object" || !Array.isArray(pl.items)) throw new Error("Invalid playlist.");
   const items = pl.items.slice(0, 20).filter((i) => i && /^[a-f0-9]{16}$/i.test(String(i.code || ""))).map((i) => ({ code: String(i.code).toLowerCase(), rounds: i.rounds, ...(i.rank ? { rank: String(i.rank) } : {}) }));
   if (!items.length) throw new Error("Add a drill first.");
+  if (items.some(item => imports().has(item.code))) throw Error('导入场景仅供本机自由训练，请先从分享清单中移除');
   const drills = {}, own = studio.all();
   for (const { code } of items) {
     if (drills[code]) continue;
@@ -1769,7 +1809,7 @@ ipcMain.handle("aim:playlist:get", async (_event, raw) => {
   const pl = await workshopRequest("/v1/playlists/" + encodeURIComponent(code.toUpperCase()));
   if (!pl || !Array.isArray(pl.items)) throw new Error("This playlist could not be read.");
   for (const [c, d] of Object.entries(pl.drills || {})) {
-    if (!/^[a-f0-9]{16}$/.test(c) || !d || !d.item || !d.scene || d.item.shareCode !== c || downloads().has(c)) continue;
+    if (!/^[a-f0-9]{16}$/.test(c) || !d || !d.item || !d.scene || d.item.shareCode !== c || downloads().has(c) || imports().has(c)) continue;
     saveDownload(c, { ...d.item, shared: true }, d.scene);
   }
   const missing = [];
@@ -1806,6 +1846,7 @@ ipcMain.handle("aim:workshop:boards", async () => {
   return { drills, boards: index?.boards || {}, mine: index?.mine || {}, days: index?.days || 14, online: !!index };
 });
 ipcMain.handle("aim:workshop:submitScore", async (_event, code, round, played) => {
+  if (imports().has(code)) return { ok: false, notSent: true, reason: '本地导入场景' };
   if (!/^[a-f0-9]{16}$/i.test(String(code || "")) || !round || typeof round !== "object") throw new Error("Invalid round.");
   code = String(code).toLowerCase();
   // run-replay-v1: a watched run is someone else's round played back; it never goes on the board.
@@ -2294,7 +2335,7 @@ app.whenReady().then(async () => {
   nativeRoundApi = require("./native-round").register({
     app, ipcMain, getWindow: () => mainWindow, appId: "local.aimtrainer.offline",
     itemFor: (code) => trainingSet.items.find((i) => i.shareCode === code)
-      || [...studio.all(), ...downloadedList()].find((e) => e && e.item && e.item.shareCode === code)?.item,
+      || [...studio.all(), ...downloadedList(), ...imports().all()].find((e) => e && e.item && e.item.shareCode === code)?.item,
   });
   mainWindow.on("closed", () => app.quit());
   discordStatus.setEnabled(discordStatusOn());
