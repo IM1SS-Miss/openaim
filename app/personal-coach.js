@@ -323,7 +323,7 @@
     if (ongoing && next) info.append(node('b', `下一轮 · ${maps[next.ability]}  /  ${next.phase === 'warmup' ? '熟悉操作，不计分' : `计分 ${progress % 4}/3`}`));
     if (last) info.append(node('p', `上一轮${last.phase === 'warmup' ? '（熟悉）' : ''}：${last.issue || `命中 ${last.hits} / ${last.shots} 枪`}`, last.issue ? 'warning' : ''));
     info.append(node('p', 'Web 引擎 · Vandal · 每轮限时 60 秒。每项先熟悉 1 轮，再测 3 轮。命中率 = 命中枪数 ÷ 总枪数。'));
-    if (!complete) info.append(node('p', '请先确认灵敏度、准星、分辨率和帧率稳定。结算后点「下一项」继续，中途退出需重练本轮。'));
+    if (!complete) info.append(node('p', '请先确认灵敏度、准星、分辨率和帧率稳定。结算后 5 秒自动进入下一项，也可立即继续或取消倒计时。中途退出需重练本轮。'));
     const grid = node('div', null, 'cards');
     const gaps = node('div', null, 'gaps');
     for (const item of items) {
@@ -379,10 +379,43 @@
     return view.baselineId ? { label: '查看对比表' } : { label: '进入复测', retest: true };
   }
 
+  // Keep the assessment token and save checks on the same path as manual progression.
+  function countdown(actions, control, saved) {
+    const cancel = button('取消倒计时', stop, 'coach-cancel');
+    const title = control.firstChild;
+    const until = performance.now() + 5000;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal, capture: true };
+    function stop() {
+      listeners.abort();
+      cancel.remove();
+      title.textContent = '下一项';
+    }
+    function tick() {
+      if (listeners.signal.aborted) return;
+      if (!control.isConnected || !actions.isConnected || document.hidden || window.__aimPlaylist?.live ||
+          window.__aimWatchedRound || localStorage.getItem(key) !== saved) return stop();
+      const seconds = Math.ceil((until - performance.now()) / 1000);
+      if (seconds <= 0) {
+        stop();
+        control.click();
+      } else {
+        const text = '下一项 · ' + seconds + ' 秒后自动进入';
+        if (title.textContent !== text) title.textContent = text;
+      }
+    }
+    control.after(cancel);
+    actions.addEventListener('click', stop, options);
+    window.addEventListener('blur', stop, { signal: listeners.signal });
+    document.addEventListener('visibilitychange', stop, options);
+    tick();
+    return { tick, stop };
+  }
+
   function launch({ token, scene, index, id, planId }) {
     const lobby = window.__aimLobby;
     if (!lobby?.ready() || window.__aimPlaylist?.live) throw new Error('请先结束训练列表并返回大厅');
-    let raw, seen = false, bound = false, saving, step, advance, control, resultActions;
+    let raw, seen = false, bound = false, saving, step, advance, control, resultActions, auto;
     const start = Date.now();
     const matches = record => record?.shareCode === scene.shareCode && record.sceneHash === scene.sceneHash;
     const current = {
@@ -430,17 +463,21 @@
         if (again && back) {
           resultActions = actions;
           control = button(step.label, () => {
-            if (advance || busy || back.disabled) return;
+            if (advance || busy || back.disabled || !back.isConnected || window.__aimPlaylist?.live) return;
             advance = step;
             control.disabled = true;
             back.click();
           }, 'coach-next');
           if (step.detail) control.append(node('small', step.detail));
           again.after(control);
+          if (!planId && step.next) auto = countdown(actions, control, step.saved);
         }
       }
       // The game's own replay is a free round. Never attach this result's shortcut to its successor.
-      if (resultActions && resultActions !== actions) control.remove();
+      if (resultActions && resultActions !== actions) {
+        auto?.stop();
+        control.remove();
+      } else auto?.tick();
       if (actions) return;
       if (playing || !lobby.ready() || (!seen && !saving && Date.now() - start < 30000)) return;
       clearInterval(timer);

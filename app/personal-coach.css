@@ -82,3 +82,8 @@ html[data-aim-local]:not(#es) body .al-result-overlay .al-run-actions > button.c
 #aim-coach .coach-comparison th:first-child { text-align: left; width: 30%; }
 #aim-coach .coach-comparison th small { display: block; color: #aab8cb; letter-spacing: normal; font-weight: 400; }
 #aim-coach .coach-comparison td { font-weight: 700; }
+html[data-aim-local]:not(#es) body .al-result-overlay .al-run-actions > button.coach-cancel {
+  padding: 5px 10px !important; font: 600 13px/1.4 'Microsoft YaHei UI', sans-serif !important;
+  background: #1b2934 !important; border: 1px solid #687987 !important; color: #e1f1fa !important; cursor: pointer;
+}
+.al-result-overlay .coach-cancel:is(:hover,:focus-visible) { outline: 2px solid #73e2c5; outline-offset: 1px; }
