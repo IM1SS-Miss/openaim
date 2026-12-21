@@ -7,6 +7,23 @@ const goals = {
   placement: '每次切换固定目标，确认准星落在目标上再开枪。',
   duel: '守住一个角度，确认敌人进入准星后再开枪。',
 };
+function drill(scene, record) {
+  const entry = practice.find(e => e.shareCode === scene.shareCode);
+  return { scene, name: entry.name, goal: goals[scene.ability], record };
+}
+
+// An unfinished plan stays on its original drill, even if another one is now available.
+function pendingDrill(set, data, view, active) {
+  const finding = view.items.find(item => item.ability === active.ability)?.diagnosis?.record;
+  const diagnosis = data.diagnoses.find(d => d.id === active.diagnosisId);
+  if (!finding || !same(finding, diagnosis)) return { message: '诊断依据已变化，请结束计划后复测。' };
+  const { scene } = selectPractice(set, active.ability);
+  if (!scene || !same(scene, data.scenes.find(s => s.id === active.sceneId))) {
+    return { message: '原练习场景不可用，请还原本地规则、检查同码副本，或跳过本轮。' };
+  }
+  return drill(scene, finding);
+}
+
 function recommendation(set, view) {
   if (view.state !== 'completed') return null;
   const findings = view.items.filter(item => item.diagnosis?.record);
@@ -18,10 +35,9 @@ function recommendation(set, view) {
   for (const item of findings) {
     const { scene } = selectPractice(set, item.ability);
     if (!scene) continue;
-    const entry = practice.find(e => e.shareCode === scene.shareCode);
-    return { scene, name: entry.name, goal: goals[item.ability], record: item.diagnosis.record };
+    return drill(scene, item.diagnosis.record);
   }
-  return { message: '暂无匹配的已审核练习，请还原本地场景，或在工坊手动选择同类练习。' };
+  return { message: '暂无匹配的已审核练习，请还原本地场景和规则，检查是否有同码副本。' };
 }
 
 function summary(data, p) {
@@ -57,6 +73,7 @@ function apply(set, data, view, action, now) {
     check(!active || active.closed, '请先完成或结束本次计划');
     const rec = recommendation(set, view);
     check(rec?.scene && action.id === view.id, rec?.message || '评估已变化，请重新打开');
+    check(action.sceneId === undefined || action.sceneId === rec.scene.id, '推荐场景已变化，请重新打开教练大厅');
     const { budgetMin, tired } = action;
     check(Number.isSafeInteger(budgetMin) && budgetMin > 0 && budgetMin <= 1440 && typeof tired === 'boolean', '请填写有效时间和状态');
     const adjustment = view.cycle?.adjustment;
@@ -92,11 +109,8 @@ function apply(set, data, view, action, now) {
     if (action.type === 'rest') p.feedback = 'fatigued';
     return;
   }
-  const finding = view.items.find(item => item.ability === active.ability)?.diagnosis?.record;
-  check(finding && finding.id === p.diagnosisId && same(finding, diagnosis),
-    '诊断依据已变化，请结束计划后复测');
-  const { scene } = selectPractice(set, active.ability);
-  check(scene && same(scene, data.scenes.find(s => s.id === p.sceneId)), '练习场景已变化，请跳过本轮并重新安排');
+  const { scene, message } = pendingDrill(set, data, view, active);
+  check(scene, message);
   if (action.type === 'launch') {
     // Persist a non-credit attempt before leaving the lobby. Only its matching result may promote it.
     const attempt = event('interrupted');
@@ -118,4 +132,4 @@ function apply(set, data, view, action, now) {
     eligible: !!(e.eligible === true && e.snapshot?.stable && matchesPractice(scene, e.snapshot)), reportedAccuracy: null });
   Object.assign(attempt, { state: 'completed', roundId: id, at: now, seconds: e.seconds ?? null });
 }
-module.exports = { apply, recommendation, summary };
+module.exports = { apply, recommendation, pendingDrill, summary };

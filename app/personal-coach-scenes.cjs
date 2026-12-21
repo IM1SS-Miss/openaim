@@ -118,6 +118,7 @@ function selectReviewed(set, entry, record) {
   const items = Array.isArray(set?.items) ? set.items.filter(i => i?.shareCode === entry.shareCode) : [];
   const source = set?.scenes?.[entry.shareCode];
   if (items.length !== 1 || !source) return { reason: 'missing-or-duplicate' };
+  if (set.available && !set.available(entry.shareCode)) return { reason: 'local-conflict' };
   const [item] = items;
   if (item.mapId !== entry.mapId || item.type !== entry.type || item.status !== 1 ||
       item.sceneKey !== `set-${entry.shareCode}` || source.shareCode !== entry.shareCode ||

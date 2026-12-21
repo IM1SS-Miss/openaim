@@ -151,13 +151,36 @@
 
   const paceName = pace => pace === 'slow' ? '减压' : '标准';
   const time = seconds => seconds == null ? '未记录' : `${Math.floor(seconds / 60)} 分 ${Math.floor(seconds % 60)} 秒`;
+  function drillCard(rec) {
+    const { scene, name, goal, record } = rec;
+    const art = node('div', null, 'coach-cover');
+    const image = node('img');
+    image.alt = '';
+    image.onerror = () => image.remove();
+    image.src = `/aim-maps/${scene.mapId}.cover.webp`;
+    art.append(image, node('b', name));
+    const item = view.items.find(i => i.ability === scene.ability);
+    const info = node('div');
+    const confidence = record.confidence === 'medium' ? '中' : '低';
+    info.append(node('small', `本地已审核 · v${scene.version} · ${scene.difficulty === 'easy' ? '简单' : '困难'} · 60 秒`),
+      node('h3', `优先练习 · ${names[scene.ability]}`), node('b', goal),
+      node('p', `${maps[scene.ability]} · 命中率中位数 ${pct(item.median)}`, 'delta'),
+      node('p', `${record.observation}置信度：${confidence}。`));
+    const box = node('div', null, 'coach-drill');
+    box.append(art, info);
+    return box;
+  }
+
   function planPanel(rec, plan) {
     const box = node('section', null, 'coach-plan');
     const buttons = () => node('div', null, 'plan-actions');
     const action = (type, extra) => run(type, { planId: plan.id, index: plan.index, ...extra });
     if (plan) {
       const { runs, closed, skipped, interrupted, rounds, pace } = plan;
-      box.append(node('h3', `${closed ? '当次复盘' : '今日训练'} · ${plan.name}`), node('b', plan.goal),
+      if (closed) box.append(node('h3', `当次复盘 · ${plan.name || '历史练习'}`), node('b', plan.goal));
+      else if (rec.scene) box.append(drillCard(rec));
+      else box.append(node('p', rec.message, 'warning'));
+      box.append(
         node('p', `预算 ${plan.budgetMin} 分钟 · 计划 ${rounds} 轮，含休息 ${time(plan.plannedSec)} · 实练 ${time(plan.playedSec)}`),
         node('p', `完成 ${runs.length}/${rounds} 轮 · 跳过 ${skipped} 轮 · 中断 ${interrupted} 次`));
       for (const r of runs) {
@@ -168,8 +191,8 @@
       if (!closed) {
         box.append(node('p', `${paceName(pace)} · Vandal · 每轮限时 60 秒，轮间休息 30 秒。${pace === 'slow' ? '放慢节奏，逐个确认。' : '按正常节奏练习。'}`));
         const controls = buttons();
-        controls.append(button(`进入第 ${plan.index + 1} 轮`, () => action('launch'), 'primary'),
-          button(pace === 'normal' ? '切换减压' : '恢复标准', () => action('pace')),
+        if (rec.scene) controls.append(button(`进入第 ${plan.index + 1} 轮`, () => action('launch'), 'primary'));
+        controls.append(button(pace === 'normal' ? '切换减压' : '恢复标准', () => action('pace')),
           button('跳过本轮', () => action('skip')), button('疲劳，结束训练', () => action('rest')));
         box.append(controls);
         return box;
@@ -185,11 +208,9 @@
         box.append(feedback);
       }
     }
-    if (!rec?.scene) {
-      if (rec?.message) box.append(node('p', rec.message));
-      return box;
-    }
-    box.append(node('h3', `${plan ? '再次练习' : '今日训练'} · ${rec.name}`), node('p', rec.record.observation), node('b', rec.goal));
+    if (!rec?.scene) return box;
+    if (plan) box.append(node('h3', '再次练习'));
+    box.append(drillCard(rec));
     const next = view.cycle?.adjustment;
     if (next) box.append(node('p', '建议：' + paceName(next.pace) + ' · 最多 ' + next.cap + ' 轮，按可用时间缩短。'));
     const options = buttons();
@@ -198,7 +219,7 @@
     const label = node('label', '可用分钟 '); label.append(budget);
     const tired = node('input'); tired.type = 'checkbox'; tired.checked = plan?.feedback === 'fatigued';
     const status = node('label'); status.append(tired, ' 今天有些累（减压，最多 2 轮）');
-    options.append(label, status, button('生成计划', () => run('plan', { budgetMin: budget.valueAsNumber, tired: tired.checked }), plan ? '' : 'primary'));
+    options.append(label, status, button('生成计划', () => run('plan', { budgetMin: budget.valueAsNumber, tired: tired.checked, sceneId: rec.scene.id }), view.lobby.step === 'plan' ? 'primary' : ''));
     box.append(options);
     return box;
   }
@@ -299,14 +320,24 @@
     const { state, next, last, progress, total, items } = view;
     const ongoing = state === 'active' || state === 'paused';
     const complete = state === 'completed';
-    const title = complete ? '评估报告' : state === 'paused' ? '评估已暂停' : state === 'aborted' ? '本次评估已终止' : view.baselineId ? '基准复测' : '基准初测';
+    const { step, canRetest } = view.lobby;
+    const training = step === 'practice' || step === 'blocked';
+    const titles = {
+      initial: complete ? '需要重新初测' : '建立个人基线',
+      active: view.baselineId ? '基准复测' : '基准初测', paused: '评估已暂停',
+      practice: '继续训练', blocked: '练习暂不可用', plan: '今日推荐',
+      retest: view.cycle?.due ? '到期复测' : '基准复测',
+    };
     const head = node('header');
-    head.append(node('small', `个人教练   /   协议 v${view.version}   ·   仅本机保存`), button('返回大厅  ×', close));
+    head.append(node('small', `教练大厅   /   协议 v${view.version}   ·   仅本机保存`), button('返回大厅  ×', close));
     const banner = node('section');
     const compared = complete && view.baselineId;
-    banner.append(node('h2', compared ? '复测报告' : title), node('b', `${progress} / ${total} 轮`));
+    const count = training ? view.plan.rounds : total;
+    const done = training ? view.plan.index : progress;
+    const label = training ? '计划进度' : view.baselineId ? '复测' : '初测';
+    banner.append(node('h2', titles[step]), node('b', `${label} · ${done} / ${count} 轮`));
     const track = node('div', null, 'track');
-    for (let i = 0; i < total; i++) track.append(node('i', '', i < progress ? 'done' : i === progress && ongoing ? 'next' : ''));
+    for (let i = 0; i < count; i++) track.append(node('i', '', i < done ? 'done' : i === done && (ongoing || training) ? 'next' : ''));
     const actions = node('footer');
     if (ongoing && !next) {
       actions.append(button('结束旧评估', () => run('abort')));
@@ -315,10 +346,16 @@
         actions.append(button(next.phase === 'warmup' ? '进入熟悉轮' : '进入计分轮', () => run('launch'), 'primary'), button('暂停评估', () => run('pause')));
       } else actions.append(button('恢复评估', () => run('resume'), 'primary'));
       actions.append(button('终止本次', () => actions.replaceChildren(node('span', '终止后保留记录，无法续练。'), button('取消', render), button('确认终止', () => run('abort')))));
-    } else {
-      if (complete || view.baselineId) actions.append(button('按初测条件复测', () => run('start', { retest: true }), 'primary'));
-      actions.append(button(complete ? '重新初测' : '开始初测', () => run('start'), complete ? '' : 'primary'));
+    } else if (!training) {
+      if (canRetest) actions.append(button('按初测条件复测', () => run('start', { retest: true }), step === 'retest' ? 'primary' : ''));
+      actions.append(button(complete || view.baselineId ? '重新初测' : '开始初测', () => run('start'), canRetest ? '' : 'primary'));
     }
+    const guide = node('div', null, 'coach-lead');
+    if (state === 'aborted') guide.append(node('p', '上次评估已终止，已保留当时的记录。'));
+    if (step === 'initial') guide.append(node('p', complete ? '初测没有有效计分轮。请检查下方报告，重新初测后再复测。' :
+      '先测定位与首发、守点对枪。获得有效成绩后，教练会根据重复出现的问题推荐练习。', complete ? 'warning' : ''));
+    if (view.cycle?.due && !training && canRetest) guide.append(node('p', view.cycle.dueReason + '建议按初测条件复测。', 'delta'));
+    if (step === 'retest' && view.recommendation?.message) guide.append(node('p', view.recommendation.message));
     const info = node('div', null, 'guide');
     if (ongoing && next) info.append(node('b', `下一轮 · ${maps[next.ability]}  /  ${next.phase === 'warmup' ? '熟悉操作，不计分' : `计分 ${progress % 4}/3`}`));
     if (last) info.append(node('p', `上一轮${last.phase === 'warmup' ? '（熟悉）' : ''}：${last.issue || `命中 ${last.hits} / ${last.shots} 枪`}`, last.issue ? 'warning' : ''));
@@ -334,11 +371,19 @@
         gaps.append(row);
       }
     }
-    const plan = complete ? planPanel(view.recommendation, view.plan) : null;
-    if (view.plan && !view.plan.closed) actions.replaceChildren(node('span', '完成或跳过剩余练习后可复测。'));
-    const review = view.cycle && (!view.plan || view.plan.closed) ? view.cycle : null;
-    panel.replaceChildren(head, banner, track, ...(compared ? [comparison()] : []), info, notice, dataPanel(), ...(review ? [cyclePanel(review)] : []),
-      ...(plan ? [plan] : []), ...(review ? [matchPanel(review)] : []), grid, gaps, actions);
+    const plan = complete && (view.plan || view.recommendation.scene) ? planPanel(view.recommendation, view.plan) : null;
+    const review = training ? null : view.cycle;
+    panel.replaceChildren(head, banner, track, notice, guide);
+    if (!complete) panel.append(info);
+    if (step !== 'plan' && !training) panel.append(actions);
+    if (plan) panel.append(plan);
+    if (step === 'plan') panel.append(actions);
+    if (complete) panel.append(node('h3', compared ? '复测报告' : '初测报告'), info);
+    if (compared) panel.append(comparison());
+    if (review && view.hasBaseline) panel.append(cyclePanel(review));
+    if (review) panel.append(matchPanel(review));
+    panel.append(grid, gaps, dataPanel());
+    panel.scrollTop = 0;
     panel.querySelector('.primary')?.focus({ preventScroll: true });
   }
 
@@ -376,6 +421,7 @@
       { label: '下一项', detail: `练习 ${view.plan.index + 1}/${view.plan.rounds}`, next: { planId, index: view.plan.index } };
     if (view.next) return { label: '下一项', next: {},
       detail: `${maps[view.next.ability]} · ${view.next.phase === 'warmup' ? '熟悉轮' : `计分 ${view.progress % 4}/3`}` };
+    if (!view.lobby.canRetest) return { label: '查看报告' };
     return view.baselineId ? { label: '查看对比表' } : { label: '进入复测', retest: true };
   }
 

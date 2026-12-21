@@ -5,10 +5,10 @@ html[data-aim-local]:not(#es) body .hall-root .es-ml button.coach-entry {
 }
 html[data-aim-local]:not(#es) body .hall-root .es-ml button.coach-entry:is(:hover,:focus-visible) { background: #a62d41 !important; }
 .coach-entry::before { content: ''; width: 12px; height: 12px; border: 2px solid #ff596a; transform: rotate(45deg); }
-.coach-entry::after { content: '基准评估  ›'; font-size: 12px; color: #d2d8e4; }
+.coach-entry::after { content: '训练与评估  ›'; font-size: 12px; color: #d2d8e4; }
 #aim-coach {
   --accent: #ff5366; color-scheme: dark; width: min(860px, 94vw); max-height: 92vh;
-  margin: auto; padding: 18px clamp(16px, 3vw, 34px) 0; overflow: auto; box-sizing: border-box;
+  margin: auto; padding: 18px clamp(16px, 3vw, 34px) 12px; overflow: auto; box-sizing: border-box;
   background: #10151d; border: 1px solid #36404e; border-top: 3px solid var(--accent);
   color: #bac4d2; font: 14px/1.55 'Microsoft YaHei UI', sans-serif; text-align: left;
   font-variant-numeric: tabular-nums; box-shadow: 0 20px 90px #0009; user-select: text;
@@ -35,7 +35,7 @@ html[data-aim-local]:not(#es) body .hall-root .es-ml button.coach-entry:is(:hove
 #aim-coach summary { cursor: pointer; padding: 5px 0; border-top: 1px solid #313945; }
 #aim-coach .limit { margin-top: 9px; color: #a5afbe; }
 #aim-coach .gaps > div { display: grid; grid-template-columns: 88px 70px 1fr; padding: 7px 0; border-top: 1px solid #2d3541; font-size: 13px; }
-#aim-coach footer { position: sticky; bottom: 0; background: #10151d; padding: 15px 0; }
+#aim-coach footer { background: #10151d; padding: 15px 0; }
 #aim-coach button { padding: 9px 17px !important; background: #29313e !important; color: white !important; font: 700 14px/1.4 'Microsoft YaHei UI', sans-serif !important; border: 0; cursor: pointer; }
 #aim-coach button.primary { background: #d82a43 !important; }
 #aim-coach button:is(:hover,:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
@@ -87,3 +87,16 @@ html[data-aim-local]:not(#es) body .al-result-overlay .al-run-actions > button.c
   background: #1b2934 !important; border: 1px solid #687987 !important; color: #e1f1fa !important; cursor: pointer;
 }
 .al-result-overlay .coach-cancel:is(:hover,:focus-visible) { outline: 2px solid #73e2c5; outline-offset: 1px; }
+
+#aim-coach .coach-drill { display: grid; grid-template-columns: minmax(180px, 34%) 1fr; align-items: stretch; gap: 18px; }
+#aim-coach .coach-cover { position: relative; display: grid; align-items: end; min-height: 136px; overflow: hidden; background: #10151d; }
+#aim-coach .coach-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+#aim-coach .coach-cover b { position: relative; padding: 36px 12px 12px; background: linear-gradient(transparent, #080d18ef); font-size: 16px; }
+#aim-coach .coach-drill h3 { margin: 5px 0; font-size: 21px; }
+#aim-coach .coach-drill .delta { margin: 8px 0 2px; }
+#aim-coach .coach-lead:not(:empty) { padding: 10px 14px; background: #19232d; }
+#aim-coach .coach-comparison { margin-top: 12px; }
+@media (max-width: 680px) {
+  #aim-coach .coach-drill { grid-template-columns: 1fr; gap: 10px; }
+  #aim-coach .coach-cover { min-height: 100px; }
+}

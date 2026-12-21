@@ -806,9 +806,13 @@ ipcMain.handle("aim:coach:assessment", (event, raw, action) => {
   if (new URL(event.senderFrame.url).origin !== ORIGIN) throw new Error("仅支持本地大厅");
   const sender = event.sender;
   if (!coachSessions.has(sender)) coachSessions.set(sender, require("./personal-coach-assessment.cjs").createSession());
+  // Use the same local eligibility snapshot for suggestions, plans and launches.
+  const copies = new Set([reviewPreview, studio.recording(), ...studio.all(), ...downloadedList(), ...imports().all()]
+    .map(x => x?.item?.shareCode));
+  const available = code => !!trainingSet.scenes[code] && !copies.has(code) &&
+    !drillChanges(code, trainingSet.scenes[code]).length;
   const checkDrill = code => {
-    if (!trainingSet.scenes[code] || drillChanges(code, trainingSet.scenes[code]).length ||
-        [reviewPreview, studio.recording(), ...studio.all(), ...downloadedList(), ...imports().all()].some(x => x?.item?.shareCode === code)) {
+    if (!available(code)) {
       throw new Error("请还原场景难度、时长与规则，并检查同名本地副本");
     }
   };
@@ -816,7 +820,7 @@ ipcMain.handle("aim:coach:assessment", (event, raw, action) => {
     checkDrill(action.result.shareCode);
     action.result = coachBridge.resultFor(trainingSet, action.result, app.getVersion());
   }
-  const output = coachSessions.get(sender)(trainingSet, raw, action);
+  const output = coachSessions.get(sender)({ ...trainingSet, available }, raw, action);
   if (output.launch) checkDrill(output.launch.scene.shareCode);
   return output;
 });

@@ -76,7 +76,7 @@ function review(data, view, now, report) {
     }
   }
   const current = periods.get(view.id);
-  const dueReason = now - view.startedAt >= week ? '距上次评估已满 7 天。' :
+  const dueReason = !view.hasBaseline ? null : now - view.startedAt >= week ? '距上次评估已满 7 天。' :
     current.filter(s => s.runs.length).length >= 3 ? '本周期已练习 3 次或以上。' : null;
   const due = !!dueReason;
   // Immediately after retesting, recap the just-ended period until the first new plan closes.

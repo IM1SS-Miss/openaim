@@ -68,14 +68,26 @@ function report(data, a) {
   return { last: last && { phase: last.phase, issue: reason(data, last), hits: last.hits, shots: last.shots },
     baselineDate: baseline?.startedAt, id: a?.id, state: a?.state ?? 'idle', version: a?.protocolVersion ?? protocol,
     startedAt: a?.startedAt, baselineId: a?.baselineId, progress: rows.length, total: sequence.length,
+    hasBaseline: reference ? reference.hasBaseline : a?.state === 'completed' && items.some(i => i.reviewed && i.valid > 0),
     next: sequence[rows.length] ?? null, items };
 }
 
 function withCycle(set, data, a, view, now) {
-  view.recommendation = plan.recommendation(set, view);
+  const training = view.plan && !view.plan.closed;
+  view.recommendation = training ? plan.pendingDrill(set, data, view, view.plan) : plan.recommendation(set, view);
   if (a?.state === 'completed') view.cycle = cycle.review(data, view, now, prior => report(data, prior));
   if (view.plan?.closed && view.cycle) view.plan.advice = view.cycle.adjustment.reason;
+  view.lobby = lobby(view);
   return view;
+}
+
+function lobby(view) {
+  const { state, plan, recommendation, cycle, hasBaseline } = view;
+  if (state === 'active' || state === 'paused') return { step: state, canRetest: false };
+  if (plan && !plan.closed) return { step: recommendation.scene ? 'practice' : 'blocked', canRetest: false };
+  if (!hasBaseline) return { step: 'initial', canRetest: false };
+  if (state === 'aborted' || cycle.due || !recommendation.scene) return { step: 'retest', canRetest: true };
+  return { step: 'plan', canRetest: true };
 }
 
 function transition(set, raw, action, now = Date.now()) {
@@ -105,7 +117,10 @@ function transition(set, raw, action, now = Date.now()) {
     case 'start': {
       check(available(), '请先完成或结束当前评估');
       const base = action.retest && data.assessments.find(x => x.id === (a?.baselineId ?? a?.id));
-      if (action.retest) check(base?.state === 'completed' && base.protocolVersion === protocol && base.startedAt < now, '初测版本不匹配，请重新初测');
+      if (action.retest) {
+        check(base?.state === 'completed' && base.protocolVersion === protocol && base.startedAt < now, '初测版本不匹配，请重新初测');
+        check(report(data, base).hasBaseline, '初测没有有效计分轮，请重新初测');
+      }
       a = { id: model.newId(), protocolVersion: protocol, startedAt: now, state: 'active', baselineId: base?.id ?? null };
       data.assessments.push(a);
       break;
