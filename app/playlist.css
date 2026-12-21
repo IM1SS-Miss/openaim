@@ -5,6 +5,8 @@ html[data-aim-local]:not(#es) body .es-ml .es-plx .list { display: grid; gap: 6p
 html[data-aim-local]:not(#es) body .es-ml .es-plx .none { color: #8b919d; text-align: center; padding: 40px 0; }
 html[data-aim-local]:not(#es) body .es-ml .es-plx .row { display: grid; grid-template-columns: 26px 96px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 8px 14px 8px 10px; background: #10131a; border: 1px solid #161a21; }
 html[data-aim-local]:not(#es) body .es-ml .es-plx .row.gone { opacity: .5; }
+html[data-aim-local]:not(#es) body .es-ml .es-plx .version-warning:empty { display: none; }
+html[data-aim-local]:not(#es) body .es-ml .es-plx .version-warning { padding: 12px; color: #ffd297; background: #35271e; overflow-wrap: anywhere; }
 html[data-aim-local]:not(#es) body .es-ml .es-plx .row.dragging { opacity: .4; }
 html[data-aim-local]:not(#es) body .es-ml .es-plx .row.over { border-color: var(--es-red); }
 html[data-aim-local]:not(#es) body .es-ml .es-plx .row .n { color: #5b6270; font-stretch: 75%; font-size: 20px; text-align: center; }

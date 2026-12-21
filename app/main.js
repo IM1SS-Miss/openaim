@@ -758,11 +758,18 @@ ipcMain.handle('aim:scene-library', async (event, action, value) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const filters = [{ name: '训练场景', extensions: ['json'] }];
   if (action === 'list') return library.list();
-  if (action === 'workshop') {
+  if (action === 'workshop' || action === 'versions') {
+    const { localVersions, workshopScenes } = require('./workshop-scenes.cjs');
+    const local = {
+      imports: library.all(), studio: studio.all(), downloads: downloadedList(), transient: [reviewPreview, studio.recording()],
+      bundled: { ...trainingSet, available: code => !drillChanges(code, trainingSet.scenes[code]).length },
+    };
+    if (action === 'versions') {
+      if (!Array.isArray(value) || !value.every(code => typeof code === 'string' && /^[a-f0-9]{16}$/.test(code))) throw Error('无效场景编号');
+      return localVersions(local, new Set(value));
+    }
     const { syncedAt, warning, items } = publicCatalog.read();
-    const cards = require('./workshop-scenes.cjs').workshopScenes({
-      imports: library.all(), studio: studio.all(), downloads: downloadedList(), bundled: trainingSet, catalog: items,
-    });
+    const cards = workshopScenes({ ...local, catalog: items });
     return { cards, syncedAt, warning, skipped: library.list().skipped };
   }
   if (action === 'import') {

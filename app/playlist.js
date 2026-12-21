@@ -43,6 +43,40 @@
   const runsOf = (pid) => get(RUNS, []).filter((x) => x.pid === pid);
   const optsOf = (p) => Object.assign({ auto: true, shuffle: false }, p.opts);
 
+  // Existing lists only carry a code. Workshop picks also pin the exact local document.
+  const pinned = it => Object.hasOwn(it, "version");
+  const reselect = it => `「${it.version?.name || "未命名场景"}」(${it.code}) 已移除、变更或不可用。请移除此项，在创意工坊重新选择。`;
+  async function invalidVersion(items) {
+    const picks = items.filter(pinned);
+    if (!picks.length) return;
+    try {
+      const current = await window.__aimDesktop.sceneLibrary("versions", [...new Set(picks.map(it => it.code))]);
+      const byCode = new Map(current.map(v => [v.code, v]));
+      const playable = new Set(drills().flatMap(d => d.codes));
+      return picks.find(it => {
+        const v = byCode.get(it.code);
+        return !v || it.version?.format !== 1 || v.source !== it.version.source || v.hash !== it.version.hash ||
+          !playable.has(it.code);
+      });
+    } catch { return picks[0]; }
+  }
+  async function addVersion({ code, source, hash, name }, id) {
+    const item = { code, rounds: 1, version: { format: 1, source, hash, name } };
+    if (await invalidVersion([item])) throw Error("版本不可用，请重新打开工坊选择。");
+    const list = mine();
+    let p = list.find(p => p.id === id);
+    if (!id) {
+      p = { id: uid(), name: `Playlist ${list.length + 1}`, items: [], opts: { auto: true }, made: Date.now() };
+      list.push(p);
+    }
+    if (!p) throw Error("清单已移除，请重新选择。");
+    p.items.push(item);
+    try { localStorage.setItem(LISTS, JSON.stringify(list)); }
+    catch { throw Error("清单保存失败，请检查本地存储空间。"); }
+    repaint();
+    return { id: p.id, name: p.name };
+  }
+
   // rank-v2 (5 Dec 2026, user: "add the ranks here so player gets to choose drill and rank"): an Enemy rank stepper on
   // each drill row. It is the drill's own rank (the same save as the lobby's stepper), so Start playlist and ▶ Play use it.
   // Drills whose bots don't shoot get an empty cell (keeps the columns lined up).
@@ -201,6 +235,9 @@
     if (run) { results(p, run, box, foot); plan.replaceChildren(backdrop(p.name), box); return; }
 
     const list = el("div", "list");
+    const warning = el("div", "version-warning");
+    warning.setAttribute("role", "alert");
+    list.append(warning);
     if (!picking || !p.items.length) p.items.forEach((it, i) => list.append(row(p, it, i))); // map-first-v1: the picker takes the whole page
     // add-row-v1: "+ Add drill" under the list always, no need to press Edit first
     if (picking || !p.items.length) list.append(picker(p));
@@ -243,7 +280,20 @@
       foot.replaceChildren(who, act); return;
     }
     act.append(flag("auto", "Auto next", o.auto, "The next drill starts 5 s after each round"), flag("shuffle", "Shuffle", o.shuffle, "Play the drills in a random order"));
-    { const go = el("button", "es-ml-go", "Start playlist"); go.dataset.act = "start"; go.disabled = !p.items.some((it) => drillOf(it.code)); act.append(go); }
+    const go = el("button", "es-ml-go", "Start playlist");
+    go.dataset.act = "start";
+    go.disabled = !p.items.some((it) => drillOf(it.code));
+    if (p.items.some(pinned)) {
+      go.disabled = true;
+      invalidVersion(p.items).then(bad => {
+        go.disabled = !!bad;
+        if (!bad) return;
+        warning.textContent = reselect(bad);
+        const row = list.querySelectorAll(".row")[p.items.indexOf(bad)];
+        if (row) { row.classList.add("gone"); row.querySelector(".play1")?.replaceWith(el("span")); }
+      });
+    }
+    act.append(go);
     foot.replaceChildren(who, act);
   }
 
@@ -288,7 +338,10 @@
   function row(p, it, i) {
     const d = drillOf(it.code), r = el("div", `row${d ? "" : " gone"}`);
     const nm = el("div");
-    nm.append(el("b", "", d ? d.name : "Missing drill"), el("small", "", d ? [d.map, d.type].filter(Boolean).join(" · ") : it.code));
+    const label = it.version?.name || d?.name || "Missing drill";
+    const sub = pinned(it) ? `工坊 · ${String(it.version?.hash || "").slice(0, 8)} · ${it.code}` : d ? [d.map, d.type].filter(Boolean).join(" · ") : it.code;
+    nm.append(el("b", "", label), el("small", "", sub));
+    nm.title = `${label} · ${sub}`;
     // no-edit-v1: every row is always editable: drag the grip to move, - / + rounds, Play, remove
     const grip = el("span", "grip", "⋮⋮");
     grip.title = "Drag to move";
@@ -301,9 +354,9 @@
     const rm = bt("rm", "✕", () => { edit(p.id, (pp) => pp.items.splice(i, 1)); repaint(); });
     rm.setAttribute("aria-label", "Remove");
     const code = d ? (d.codes.includes(it.code) ? it.code : d.code) : "";
-    const go = d ? bt("play1", "▶ Play", () => playOne(d.code, it.secs)) : el("span"); // play-one-v1
-    if (d) { go.title = "Play only this drill"; go.setAttribute("aria-label", `Play only ${d.name}`); }
-    r.append(rankCell(code), lenCell(p, i, d ? d.code : ""), stepper, go, rm); // rank-v2, playlist-length-v1
+    const go = d ? bt("play1", "▶ Play", () => playOne(it, code)) : el("span");
+    if (d) { go.title = "Play only this drill"; go.setAttribute("aria-label", `Play only ${label}`); }
+    r.append(rankCell(code), lenCell(p, i, code), stepper, go, rm);
     r.draggable = true;
     r.addEventListener("dragstart", (e) => { dragFrom = i; r.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
     r.addEventListener("dragend", () => { r.classList.remove("dragging"); dragFrom = -1; });
@@ -369,6 +422,7 @@
   const codeOf = (it) => { const d = drillOf(it.code); return d ? (d.codes.includes(it.code) ? it.code : d.code) : it.code; };
   const copy = (txt) => (navigator.clipboard ? navigator.clipboard.writeText(txt).then(() => true, () => false) : Promise.resolve(false));
   async function shareCode(p, tip) {
+    if (p.items.some(pinned)) { say(tip, "本地版本无法用分享码还原", 3000); return; }
     const items = p.items.map((it) => { const code = codeOf(it), st = RK()?.cards?.get(code); return { code, rounds: it.rounds, ...(st && st.eligible && st.rank ? { rank: st.rank } : {}) }; });
     const sig = JSON.stringify([p.name, items]);
     if (p.shared && p.shared.sig === sig) { say(tip, (await copy(p.shared.code)) ? `Copied ${p.shared.code}` : "Copy failed", 2500); return; }
@@ -486,27 +540,47 @@
   }
 
   // play-one-v1: play a single drill from a playlist, like from its map. A paused playlist run waits ("solo") and is still there afterwards.
-  function playOne(code, secs) {
+  async function playOne(it, code) {
+    if (swapBusy || window.__aimCoachRun) return;
+    if (pinned(it)) {
+      swapBusy = true;
+      const bad = await invalidVersion([it]);
+      swapBusy = false;
+      if (bad || !L()?.ready() || window.__aimCoachRun) { repaint(); return; }
+    }
     if (live && live.phase === "paused") { live.phase = "solo"; live.soloAt = Date.now(); live.soloBegan = false; shownPause = false; saveLive(); }
     else if (live) return; // a run is going: its own buttons drive it
     else soloAt = Date.now();
     swapBusy = true; // playlist-length-v1: this row's length for this one round; put back once the lobby shows again
-    useLength(code, secs || 0).finally(() => { swapBusy = false; L()?.start(code); });
+    useLength(code, it.secs || 0).finally(() => { swapBusy = false; L()?.start(code); });
   }
   let soloAt = 0; // a ▶ Play without a playlist run: keep its length until that round is over
   function play() { const p = current(); if (p) { showRun = ""; start(p.id); } }
-  function open(id) { if (id) choose(id); L()?.showPlaylists(); }
+  function open(id) { if (id) choose(id); editing = picking = false; showRun = ""; L()?.showPlaylists(); }
 
   // =========================================================== Playing a playlist
   let live = get(LIVE, null, sessionStorage);
   const saveLive = () => put(LIVE, live, sessionStorage);
   const cur = () => live && live.queue[live.i];
 
-  function start(pid) {
+  async function start(pid) {
     const p = find(pid); if (!p) return;
+    if (live || swapBusy || window.__aimCoachRun) return;
+    if (p.items.some(pinned)) {
+      if (await invalidVersion(p.items)) { open(pid); return; }
+      if (live || window.__aimCoachRun || !L()?.ready()) return;
+    }
     const o = optsOf(p);
-    const queue = p.items.map((it) => ({ ...it, d: drillOf(it.code) })).filter((x) => x.d)
-      .map((x) => ({ code: x.d.codes.includes(x.code) ? x.code : x.d.code, codes: x.d.codes, name: x.d.name, src: x.d.src || "", sub: [x.d.map, x.d.type].filter(Boolean).join(" · "), rounds: x.rounds, timed: isTimed(x.d), lcode: x.d.code, secs: x.secs || 0 }));
+    const queue = [];
+    for (const it of p.items) {
+      const d = drillOf(it.code);
+      if (pinned(it) && !d?.codes.includes(it.code)) { open(pid); return; }
+      if (!d) continue;
+      const code = d.codes.includes(it.code) ? it.code : d.code;
+      queue.push({ code, codes: pinned(it) ? [code] : d.codes, name: it.version?.name || d.name,
+        ...(pinned(it) ? { version: it.version } : {}), src: d.src || "", sub: [d.map, d.type].filter(Boolean).join(" · "),
+        rounds: it.rounds, timed: isTimed(d), lcode: code, secs: it.secs || 0 });
+    }
     if (o.shuffle) for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
     if (!queue.length) return;
     live = { pid, name: p.name, opts: o, queue, i: 0, r: 0, startedAt: Date.now(), phase: "launch", tries: 0,
@@ -520,16 +594,27 @@
   const training = () => document.body.classList.contains("al-training-active");
   const newest = () => allRuns().reduce((m, r) => Math.max(m, r.createdAt || 0), 0);
 
-  function launch() {
+  async function launch() {
     const q = cur();
     if (!L()?.ready()) return;
     // playlist-length-v1: this row's round length (or the lobby's own) before Start
     if (swapBusy) return;
     const want = q.secs ? q.lcode + ":" + q.secs : "";
     if (live.lenSet !== want) { swapBusy = true; useLength(q.lcode, q.secs).then(() => { if (live) { live.lenSet = want; saveLive(); } }).finally(() => { swapBusy = false; }); return; }
+    if (pinned(q)) {
+      swapBusy = true;
+      const bad = await invalidVersion([q]);
+      swapBusy = false;
+      if (cur() !== q || live.phase !== "launch") return;
+      if (bad) { const pid = live.pid; stop(); open(pid); return; }
+      if (!L()?.ready()) return;
+    }
     live.seen = newest();
     if (L().start(q.code)) { live.phase = "playing"; live.began = false; live.launchedAt = Date.now(); live.tries = 0; live.waitRun = 0; saveLive(); return; }
-    if (++live.tries > 10) { live.results[live.i].skipped = true; next(true); }
+    if (++live.tries > 10) {
+      if (pinned(q)) { const pid = live.pid; stop(); open(pid); return; }
+      live.results[live.i].skipped = true; next(true);
+    }
   }
 
   function record() {
@@ -555,6 +640,10 @@
   function cont(how) { // Space / ring / timer on the card
     hideCard();
     const ov = overlay(), what = how || plan();
+    if (what === "again" && pinned(cur())) {
+      // Go through launch again so even an automatic repeat checks the pinned file.
+      live.phase = "to-lobby"; saveLive(); ov?.querySelector(".al-secondary-btn")?.click(); return;
+    }
     if (what === "again") { live.phase = "playing"; live.began = true; live.seen = newest(); saveLive(); ov?.querySelector(".al-primary-btn")?.click(); return; }
     ov?.querySelector(".al-secondary-btn")?.click();
     if (what === "done") { finish(); return; }
@@ -676,6 +765,7 @@
   }, true);
 
   window.__aimPlaylist = {
+    lists: () => mine().map(({ id, name }) => ({ id, name })), addVersion,
     open, add, start, stop, get live() { return live; },
     lobby: { count: () => all().length, tabs: () => [], rows, selected: () => current()?.id || "", select: choose, step, create: () => create(), stage, act, play },
   };

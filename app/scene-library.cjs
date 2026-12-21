@@ -74,7 +74,8 @@ function compile(raw, source, maps, at) {
     shareCode: code, sceneKey, docBytes: Buffer.byteLength(text), playCount: 0, createTime: at, updateTime: at };
   return {
     summary: { code, name, author, origin, source, version, mapId, seconds: doc.rules.duration, at },
-    item: { ...common, mapId, type, sort: 90, status: 1, featured: false, parSeconds: doc.rules.moment?.parSeconds || null },
+    item: { ...common, mapId, type, sort: 90, status: 1, featured: false, parSeconds: doc.rules.moment?.parSeconds || null,
+      difficulty: ['easy', 'normal', 'hard', 'extreme'].includes(item.difficulty) ? item.difficulty : '' },
     scene: { ...common, schemaVersion: 2, authorNickname: author, authorUid: 'local', blockCount: doc.blocks.length,
       doc: text, sceneHash: digest(text).slice(0, 16) },
   };
