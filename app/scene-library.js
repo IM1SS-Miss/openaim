@@ -9,13 +9,13 @@
   };
   const panel = el('dialog');
   panel.id = 'scene-library';
-  panel.setAttribute('aria-label', '场景库');
+  panel.setAttribute('aria-label', '创意工坊');
   panel.setAttribute('aria-modal', 'true');
   panel.addEventListener('keydown', e => e.stopPropagation());
   panel.addEventListener('close', () => panel.remove());
   const status = el('p');
   status.setAttribute('role', 'status');
-  const list = el('div');
+  const list = el('div', '', 'scene-browser');
   let busy = false;
   function button(text, action, cls) {
     const b = el('button', text, cls);
@@ -24,7 +24,10 @@
       e.stopPropagation();
       if (busy) return;
       busy = true;
-      try { await action(); }
+      try {
+        const result = action();
+        if (result instanceof Promise) await result;
+      }
       catch (error) { status.textContent = error.message.split('Error: ').pop(); }
       finally { busy = false; }
     };
@@ -34,7 +37,7 @@
   source.setAttribute('aria-label', '文件来源');
   source.add(new Option('本地文件', 'file'));
   source.add(new Option('爱收徒编辑器', 'ishoutu'));
-  const entry = () => button('场景库', () => open(), 'coach-entry scene-entry');
+  const entry = () => button('创意工坊', () => open(), 'coach-entry scene-entry');
   window.__aimScenes = { entry };
   const resume = 'scene-library-return';
   // The game's original cards are built from the workshop list on page load.
@@ -56,147 +59,220 @@
     if (result.duplicate) status.textContent = '此版本已在场景库中，无需重复导入。';
     else refresh('已导入，可以开始自由训练。');
   }
-  function row(item) {
-    const { code, name, author, seconds, origin, version, mapId } = item;
-    const card = el('article');
-    const info = el('div');
-    const from = item.source === 'ishoutu' ? '爱收徒' : '本地';
-    info.append(el('strong', name), el('span', `${from} · ${author} · ${mapId || '训练场'} · ${seconds} 秒`),
-      el('small', `版本 ${version.slice(0, 8)}${origin ? '　原编号 ' + origin : ''}`));
-    const controls = el('div', '', 'scene-tools');
-    const play = button('自由训练', () => {
-      if (!available()) return;
-      if (window.__aimLobby.start(code)) panel.close();
-      else status.textContent = '大厅尚未加载此场景，请稍后重试。';
-    }, 'scene-go');
-    const save = button('导出', async () => {
-      if (await invoke('export', code)) status.textContent = '已导出原始 JSON 文件。';
-    });
-    const remove = button('移除', () => {
-      if (!available()) return;
-      controls.replaceChildren(button('确认移除', async () => {
-        await invoke('remove', code);
-        refresh('已移除此版本，原文件和历史成绩保留。');
-      }, 'scene-delete'), button('取消', () => controls.replaceChildren(play, save, remove)));
-    });
-    controls.append(play, save, remove);
-    card.append(info, controls);
-    return card;
-  }
-  const catalog = window.__aimDesktop.sceneCatalog;
+  const sources = { builtin: '内置', studio: '编辑器', download: '已下载', import: '已导入', public: '爱收徒' };
+  const maps = { infinity: '幽邃地窟', ascent: '亚海悬城', duality: '源工重镇', rook: '盐海矿镇', triad: '隐世修所',
+    jam: '莲华古城', bonsai: '霓虹町', plummet: '天枢云阙', port: '森寒冬港', canyon: '裂变峡谷', pitt: '深海明珠',
+    juliett: '日落之城', aimrush1: 'Aim Rush 1', aimrush2: 'Aim Rush 2', fastreflex: 'Aim Reflex' };
   const difficulty = { easy: '简单', normal: '一般', hard: '困难', extreme: '极难' };
+  const rules = { clicking: '点击', tracking: '跟枪', vandal: '狂徒', phantom: '幻影', operator: '冥驹', guardian: '戍卫' };
+  const label = (dict, key) => Object.hasOwn(dict, key) ? dict[key] : key;
+  const mapName = item => label(maps, item.mapId) || (item.category === 'ball' ? '小球场景' : '训练场');
   const pageSize = 12;
   const query = el('input');
   query.type = 'search';
-  query.placeholder = '搜索作品、作者或分享码';
+  query.placeholder = '搜索地图、作品、作者或分享码';
   query.setAttribute('aria-label', query.placeholder);
-  const category = el('select');
-  category.setAttribute('aria-label', '场景类型');
-  category.add(new Option('全部类型', ''));
-  category.add(new Option('地图场景', 'map'));
-  category.add(new Option('小球场景', 'ball'));
-  const changes = el('select');
-  changes.setAttribute('aria-label', '目录变动');
-  changes.add(new Option('全部作品', ''));
-  changes.add(new Option('本次新增', 'new'));
-  changes.add(new Option('本次更新', 'updated'));
-  const summary = el('p', '', 'catalog-summary');
-  const results = el('div');
-  const localByOrigin = new Map();
-  let snapshot, page, localItems;
-  function catalogRow(item) {
-    const card = el('article');
-    const info = el('div');
-    const local = localByOrigin.get(item.code);
-    const type = item.category === 'map' ? '地图场景' : '小球场景';
-    const change = item.change === 'new' ? '新增' : item.change === 'updated' ? '更新' : '';
-    const heading = el('strong', item.title);
-    if (change) heading.append(el('em', change));
-    info.append(heading, el('span', [item.authorName || '未知作者', type, difficulty[item.difficulty], item.mapId].filter(Boolean).join(' · ')),
-      el('small', '分享码 ' + item.code + '　公开版 v' + item.version + (item.updatedTime ? ' · ' + item.updatedTime.slice(0, 10) : '')));
-    card.append(info, local ? button('本地可练 ›', () => showLocal('', item.code), 'scene-go') : el('span', '仅在线可见', 'catalog-online'));
-    return card;
+  function select(name, options) {
+    const input = el('select');
+    input.setAttribute('aria-label', name);
+    for (const [key, text] of Object.entries(options)) input.add(new Option(text, key));
+    input.onchange = () => render();
+    return input;
   }
-  function renderPage(next = 0) {
-    page = next;
-    const search = query.value.trim().toLowerCase();
-    const matches = snapshot.items.filter(i => (!category.value || i.category === category.value) &&
-      (!changes.value || i.change === changes.value) && [i.title, i.authorName, i.code].some(v => v.toLowerCase().includes(search)));
-    const stamp = snapshot.syncedAt ? '上次同步 ' + new Date(snapshot.syncedAt).toLocaleString('zh-CN') : '尚未同步';
-    summary.textContent = matches.length + ' / ' + snapshot.items.length + ' 件　' + stamp;
-    const slice = matches.slice(page * pageSize, (page + 1) * pageSize);
-    results.replaceChildren(...slice.map(catalogRow));
-    if (!slice.length) results.append(el('p', snapshot.syncedAt ? '没有匹配作品，请调整筛选条件。' : '点击「同步目录」获取公开作品。同步后可离线搜索。', 'scene-empty'));
-    if (matches.length > pageSize) {
-      const nav = el('div', '', 'scene-tools catalog-pages');
-      const back = button('上一页', () => renderPage(page - 1));
-      const more = button('下一页', () => renderPage(page + 1));
-      back.disabled = page === 0;
-      more.disabled = (page + 1) * pageSize >= matches.length;
-      nav.append(back, el('span', (page + 1) + ' / ' + Math.ceil(matches.length / pageSize)), more);
-      results.append(nav);
+  const origin = select('来源', { '': '全部来源', ...sources });
+  const category = select('场景类型', { '': '全部类型', map: '地图场景', ball: '小球场景', arena: '其他场地' });
+  const change = select('目录变动', { '': '全部变动', new: '本次新增', updated: '本次更新' });
+  const mode = select('可玩状态', { '': '全部状态', local: '本地可练', online: '仅在线可见', unavailable: '暂不可用' });
+  const grid = el('div', '', 'scene-grid');
+  const pages = el('div', '', 'scene-tools catalog-pages');
+  const count = el('p', '', 'scene-count');
+  const syncTime = el('span');
+  const detail = el('section', '', 'scene-detail');
+  const clear = button('清理缓存', () => {
+    clear.replaceWith(confirmClear, cancelClear);
+  });
+  function resetClear() { confirmClear.replaceWith(clear); cancelClear.remove(); }
+  const confirmClear = button('确认清理目录', () => sync('clear'), 'scene-delete');
+  const cancelClear = button('取消', resetClear);
+  let cards = [], page = 0, back;
+  const inLobby = code => !!document.querySelector(`.al-wk-card[data-share-code="${code}"] .al-wk-split-go`);
+  function artwork(item) {
+    const art = el('span', '', 'scene-art');
+    const id = item.mapId;
+    if (Object.hasOwn(maps, id)) {
+      const image = el('img');
+      image.alt = '';
+      image.src = id.startsWith('aimrush') ? '/local/loading/maps/aimrush.cover.webp' :
+        id === 'fastreflex' ? '/local/loading/maps/fastaim.cover.webp' : `/aim-maps/${id}.cover.webp`;
+      image.onerror = () => image.remove();
+      art.append(image);
+    }
+    art.append(el('b', mapName(item)));
+    return art;
+  }
+  function sceneCard(card) {
+    const { state } = card;
+    const item = card.match;
+    const tile = button('', () => showDetail(card, tile), 'scene-tile');
+    const art = artwork(item);
+    art.append(el('span', mode.querySelector(`option[value="${state}"]`).textContent, `scene-badge is-${state}`));
+    if (item.change) art.append(el('em', item.change === 'new' ? '新增' : '更新'));
+    const title = item.title || item.name || '未命名场景';
+    const tags = [sources[item.source || 'public'], label(difficulty, item.difficulty),
+      item.seconds && `${item.seconds} 秒`, item.authorName || item.author].filter(Boolean);
+    tile.title = title;
+    tile.append(art, el('strong', title), el('small', tags.join(' · ')));
+    return tile;
+  }
+  function reset() {
+    for (const field of [query, origin, category, mode, change]) field.value = '';
+    render();
+  }
+  function render(next = 0) {
+    const term = query.value.trim().toLowerCase();
+    const matches = cards.filter(card => {
+      const { publicItem: pub, versions, state } = card;
+      if (mode.value && state !== mode.value) return false;
+      if (change.value && pub?.change !== change.value) return false;
+      card.match = [pub, ...versions].find(i => {
+        if (!i || (origin.value && origin.value !== (i.source || 'public'))) return false;
+        if (category.value && category.value !== (i.category || (i.mapId ? 'map' : 'arena'))) return false;
+        return !term || [i.title, i.name, i.author, i.authorName, i.code, i.origin, i.mapId, mapName(i)]
+          .some(v => v?.toLowerCase().includes(term));
+      });
+      return !!card.match;
+    });
+    const total = Math.ceil(matches.length / pageSize);
+    page = Math.max(0, Math.min(next, total - 1));
+    count.textContent = `共 ${matches.length} 件　·　${matches.filter(c => c.state === 'local').length} 件本地可练`;
+    grid.replaceChildren(...matches.slice(page * pageSize, (page + 1) * pageSize).map(sceneCard));
+    if (!matches.length) grid.append(el('p', '没有匹配作品。可重置筛选或同步爱收徒目录。', 'scene-empty'));
+    pages.replaceChildren();
+    if (total > 1) {
+      const prev = button('上一页', () => render(page - 1));
+      const more = button('下一页', () => render(page + 1));
+      prev.disabled = page === 0;
+      more.disabled = page + 1 === total;
+      pages.append(prev, el('span', `${page + 1} / ${total}`), more);
     }
     panel.scrollTop = 0;
   }
-  query.oninput = category.onchange = changes.onchange = () => renderPage();
-  async function showCatalog(action = 'read') {
-    tabs('catalog');
-    status.textContent = action === 'refresh' ? '正在同步公开目录…' : '';
-    snapshot = await catalog(action);
-    status.textContent = snapshot.warning ? snapshot.warning + (snapshot.syncedAt ? ' 已保留上次完整目录。' : '') :
-      action === 'clear' ? '已清理公开目录，本地场景未受影响。' : '';
-    const tools = el('div', '', 'scene-tools');
-    const sync = button('同步目录', () => showCatalog('refresh'), 'scene-go');
-    const clear = button('清理缓存', () => {
-      tools.replaceChildren(button('确认清理目录', () => showCatalog('clear'), 'scene-delete'),
-        button('取消', () => tools.replaceChildren(sync, clear)));
-    });
-    clear.disabled = !snapshot.syncedAt && !snapshot.warning;
-    tools.append(sync, clear);
-    const filters = el('div', '', 'scene-tools catalog-filters');
-    filters.append(query, category, changes);
-    list.replaceChildren(el('p', '仅同步公开作品信息，不下载地图。按来源和分享码匹配本地文件，实际版本以本地为准。'),
-      tools, filters, summary, results);
-    renderPage();
+  query.oninput = () => render();
+  function facts(fields) {
+    const dl = el('dl');
+    for (const [key, value] of fields) {
+      if (!value) continue;
+      const pair = el('div');
+      pair.append(el('dt', key), el('dd', value));
+      dl.append(pair);
+    }
+    return dl;
   }
-  const nav = el('nav', '', 'scene-tools');
-  function tabs(active) {
-    const local = button('本地场景', () => showLocal());
-    const online = button('爱收徒公开目录', () => showCatalog());
-    local.setAttribute('aria-pressed', String(active === 'local'));
-    online.setAttribute('aria-pressed', String(active === 'catalog'));
-    nav.replaceChildren(local, online);
-  }
-  function showLocal(message = '', origin) {
-    tabs('local');
-    status.textContent = message;
+  function versionPanel(item) {
+    const section = el('article');
     const tools = el('div', '', 'scene-tools');
-    tools.append(source, button('导入 JSON', add, 'scene-go'));
-    const items = origin ? localByOrigin.get(origin) : localItems.items;
-    list.replaceChildren(el('p', '导入的场景仅供自由训练，不计入个人能力趋势。'), tools);
-    if (origin) list.append(button('显示全部本地场景', () => showLocal()));
-    if (localItems.skipped) status.textContent += ' 已跳过 ' + localItems.skipped + ' 个损坏、不兼容或超出容量的文件。';
-    if (items.length) list.append(...items.map(row));
-    else list.append(el('p', '还没有导入场景。选择文件来源，再导入编辑器导出的 v2 场景或本地场景包（最大 8 MB）。', 'scene-empty'));
+    section.append(el('h3', item.name || '未命名场景'));
+    if (item.description) section.append(el('p', item.description));
+    section.append(facts([['来源', sources[item.source]], ['作者', item.author], ['场地', mapName(item)],
+      ['内容版本', item.hash.slice(0, 8)], ['默认时长', item.seconds && `${item.seconds} 秒`],
+      ['默认武器', label(rules, item.weapon)], ['计分方式', label(rules, item.scoring)],
+      ['移动', item.movable === null ? '' : item.movable ? '允许移动' : '固定站位'],
+      ['难度', label(difficulty, item.difficulty)], ['原编号', item.origin], ['本地编号', item.code]]));
+    const play = button('自由训练', () => {
+      if (!available()) return;
+      if (inLobby(item.code) && window.__aimLobby.start(item.code)) panel.close();
+      else status.textContent = '大厅尚未加载此版本，请稍后重试。';
+    }, 'scene-go');
+    const actions = [inLobby(item.code) ? play : el('span', '当前大厅未加载此版本')];
+    if (item.source === 'import') {
+      actions.push(button('导出', async () => {
+        if (await invoke('export', item.code)) status.textContent = '已导出原始 JSON 文件。';
+      }), button('移除', () => {
+        if (!available()) return;
+        tools.replaceChildren(button('确认移除', async () => {
+          await invoke('remove', item.code);
+          refresh('已移除此版本，原文件和历史成绩保留。');
+        }, 'scene-delete'), button('取消', () => tools.replaceChildren(...actions)));
+      }));
+    }
+    tools.append(...actions);
+    section.append(tools);
+    return section;
+  }
+  function showDetail({ publicItem: pub, versions }, tile) {
+    const top = panel.scrollTop;
+    const previous = status.textContent;
+    status.textContent = '';
+    back = () => {
+      back = null;
+      status.textContent = previous;
+      detail.replaceWith(list);
+      tile.focus({ preventScroll: true });
+      panel.scrollTop = top;
+    };
+    const close = button('‹ 返回结果', back);
+    detail.replaceChildren(close, artwork(pub || versions[0]));
+    if (pub) {
+      detail.append(el('h3', pub.title), facts([['来源', '爱收徒'], ['作者', pub.authorName],
+        ['公开版本', 'v' + pub.version], ['难度', label(difficulty, pub.difficulty)],
+        ['分享码', pub.code], ['最近更新', pub.updatedTime]]));
+    }
+    if (!versions.length) detail.append(el('p', '仅在线可见。目录不包含场景文件，导入对应作品的 JSON 后才可在本机训练。', 'scene-empty'));
+    else {
+      if (pub) detail.append(el('p', '以下为相同分享码的本地文件，版本和训练条件以各文件为准。'));
+      detail.append(...versions.map(versionPanel));
+    }
+    list.replaceWith(detail);
     panel.scrollTop = 0;
+    close.focus({ preventScroll: true });
+  }
+  panel.addEventListener('cancel', e => {
+    if (back) { e.preventDefault(); back(); }
+  });
+  async function load(message) {
+    const data = await invoke('workshop');
+    cards = data.cards;
+    const active = new Set([...document.querySelectorAll('.al-wk-card[data-share-code] .al-wk-split-go')]
+      .map(b => b.closest('.al-wk-card').dataset.shareCode));
+    for (const card of cards) card.state = !card.versions.length ? 'online' :
+      card.versions.some(i => active.has(i.code)) ? 'local' : 'unavailable';
+    status.textContent = [message || data.warning, data.skipped ? `已跳过 ${data.skipped} 个无效文件。` : ''].filter(Boolean).join(' ');
+    syncTime.textContent = data.syncedAt ? '上次同步 ' + new Date(data.syncedAt).toLocaleString('zh-CN') : '尚未同步爱收徒目录';
+    clear.disabled = !data.syncedAt && !data.warning;
+    render();
+  }
+  async function sync(action) {
+    if (confirmClear.isConnected) resetClear();
+    status.textContent = action === 'refresh' ? '正在同步公开目录…' : '';
+    const data = await window.__aimDesktop.sceneCatalog(action);
+    if (!data.warning) {
+      origin.value = action === 'refresh' ? 'public' : '';
+      query.value = mode.value = change.value = category.value = '';
+    }
+    await load(data.warning ? data.warning + (data.syncedAt ? ' 已保留上次完整目录。' : '') :
+      action === 'clear' ? '公开目录已清理，本地场景已保留。' : `已同步 ${data.items.length} 件公开作品。`);
   }
   async function open(message = '') {
+    back = null;
     const title = el('header');
-    title.append(el('h2', '场景库'), button('返回大厅', () => panel.close()));
-    status.textContent = '';
-    nav.replaceChildren();
-    list.replaceChildren();
-    panel.replaceChildren(title, nav, status, list);
+    grid.replaceChildren();
+    count.textContent = '';
+    pages.replaceChildren();
+    title.append(el('h2', '创意工坊'), button('返回大厅', () => panel.close()));
+    const actions = el('div', '', 'scene-tools scene-actions');
+    actions.append(source, button('导入 JSON', add, 'scene-go'), button('同步爱收徒目录', () => sync('refresh')), clear, syncTime);
+    const filters = el('div', '', 'scene-tools scene-filters');
+    filters.append(query, origin, mode, category, change, button('重置', reset));
+    status.textContent = '正在读取场景…';
+    list.replaceChildren(actions, filters, count, grid, pages, el('small', '导入场景仅供自由训练，不计入个人能力趋势。'));
+    panel.replaceChildren(title, status, list);
     document.body.append(panel);
     panel.showModal();
-    localItems = await invoke('list');
-    localByOrigin.clear();
-    for (const i of localItems.items) {
-      if (i.source !== 'ishoutu' || !i.origin) continue;
-      if (!localByOrigin.has(i.origin)) localByOrigin.set(i.origin, []);
-      localByOrigin.get(i.origin).push(i);
+    if (message) {
+      query.value = category.value = mode.value = change.value = '';
+      origin.value = 'import';
     }
-    showLocal(message);
+    await load(message);
   }
   if (sessionStorage.getItem(resume)) {
     const timer = setInterval(() => {

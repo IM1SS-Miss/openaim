@@ -1,35 +1,60 @@
 .coach-entry.scene-entry::before { transform: none; border-color: #62dcca; }
-.coach-entry.scene-entry::after { content: '自由训练  ›'; }
+.coach-entry.scene-entry::after { content: '场景库  ›'; }
 #scene-library {
-  color-scheme: dark; width: min(780px, 92vw); max-height: 86vh; overflow: auto;
-  box-sizing: border-box; margin: auto; padding: 24px; background: #10151d;
-  border: 1px solid #36404e; border-top: 3px solid #62dcca; color: #bdcbd8;
-  font: 14px/1.55 'Microsoft YaHei UI', sans-serif; text-align: left; user-select: text;
+  color-scheme: dark; width: min(1140px, 94vw); max-height: 91vh; overflow: auto;
+  box-sizing: border-box; margin: auto; padding: 22px clamp(14px, 2.2vw, 32px);
+  background: #10161f; border: 1px solid #36404e; border-top: 3px solid #62dcca;
+  color: #bdcbd8; font: 14px/1.55 'Microsoft YaHei UI', sans-serif; text-align: left;
+  user-select: text; scrollbar-color: #40536a #10161f; box-shadow: 0 20px 90px #0009;
 }
 #scene-library::backdrop { background: #060911cb; }
-#scene-library :is(header, article, .scene-tools) { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-#scene-library :is(header, article) { justify-content: space-between; }
-#scene-library :is(h2, strong) { margin: 0; font-weight: 700; color: white; }
-#scene-library article { padding: 16px 0; border-top: 1px solid #334150; }
-#scene-library article > div:first-child { flex: 1 1 240px; overflow-wrap: anywhere; }
-#scene-library :is(span, small) { display: block; color: #acbdcf; }
-#scene-library strong { font-size: 17px; }
-#scene-library :is(button, select) {
-  padding: 9px 14px; border: 1px solid #395063; background: #202c38; color: #fff;
+#scene-library :is(header, .scene-tools) { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+#scene-library header { justify-content: space-between; margin-bottom: 16px; }
+#scene-library :is(h2,h3,strong) { margin: 0; font-weight: 700; color: white; overflow-wrap: anywhere; }
+#scene-library h2 { letter-spacing: .06em; font-size: 24px; }
+#scene-library h3 { font-size: 20px; }
+#scene-library :is(button,select,input) {
+  box-sizing: border-box; padding: 9px 13px; border: 1px solid #395063; background: #202c38; color: #fff;
   font: 600 14px/1.4 'Microsoft YaHei UI', sans-serif; cursor: pointer;
 }
 #scene-library .scene-go { color: #091918; background: #62dcca; }
 #scene-library .scene-delete { background: #a62d41; }
-#scene-library :is(button, select):is(:hover, :focus-visible) { outline: 2px solid white; }
-#scene-library [role=status] { color: #ffce8c; }
-#scene-library .scene-empty { padding: 28px; border: 1px dashed #395063; text-align: center; }
-#scene-library nav { margin-top: 14px; border-bottom: 1px solid #334150; }
-#scene-library nav button { border: 0; border-bottom: 3px solid transparent; background: transparent; color: #b2bdcb; }
-#scene-library nav button[aria-pressed=true] { color: #71e1cf; border-color: currentColor; }
-#scene-library .catalog-filters { margin-top: 14px; }
-#scene-library input[type=search] { flex: 1 1 200px; min-width: 0; padding: 10px 14px; border: 1px solid #395063; background: #111c28; color: #fff; font: inherit; }
-#scene-library .catalog-summary { font-size: 13px; color: #a1abb9; }
-#scene-library .catalog-pages { justify-content: center; padding-top: 10px; }
+#scene-library :is(button,select,input):is(:hover,:focus-visible):not(:disabled) { outline: 2px solid #62dcca; outline-offset: 1px; }
 #scene-library button:disabled { opacity: .5; cursor: default; }
-#scene-library .catalog-online { font-size: 13px; padding: 6px 12px; background: #202c38; }
-#scene-library em { margin-left: 10px; color: #62dcca; font: 600 12px sans-serif; }
+#scene-library [role=status] { color: #ffce8c; margin-bottom: 10px; }
+#scene-library [role=status]:empty { display: none; }
+#scene-library .scene-empty { grid-column: 1 / -1; padding: 28px; border: 1px dashed #395063; text-align: center; }
+#scene-library .scene-filters { margin-top: 16px; border-top: 1px solid #334150; padding-top: 16px; }
+#scene-library .scene-actions span { color: #9db0c1; margin-left: auto; font-size: 13px; }
+#scene-library input[type=search] { flex: 1 1 240px; min-width: 0; background: #111c28; cursor: text; font-weight: 400; }
+#scene-library .scene-count { color: #a6bbcc; margin: 12px 0; font-size: 13px; }
+#scene-library .scene-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(235px, 100%), 1fr)); gap: 14px; }
+#scene-library .scene-tile {
+  display: flex; flex-direction: column; align-items: stretch; text-align: left; padding: 0;
+  background: #1b2633; border: 1px solid #334353; min-width: 0; max-width: 440px;
+}
+#scene-library .scene-tile:is(:hover,:focus-visible) { background: #233749; }
+#scene-library .scene-art {
+  display: flex; position: relative; align-items: flex-end; justify-content: flex-start; overflow: hidden;
+  isolation: isolate; background: radial-gradient(circle at 70% 42%, #ff6b76 0 8px, transparent 9px 24px, #6ed7cd66 25px 26px, transparent 27px 44px, #6ed7cd33 45px 46px, transparent 47px), linear-gradient(115deg,#163347,#21505b);
+  height: clamp(96px, 12vh, 134px); padding: 12px 14px; box-sizing: border-box;
+}
+#scene-library .scene-art img, #scene-library .scene-art::after { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+#scene-library .scene-art::after { content: ''; background: linear-gradient(0deg,#07111eef,transparent 75%); z-index: -1; }
+#scene-library .scene-art b { color: white; font-size: 16px; letter-spacing: .04em; overflow-wrap: anywhere; }
+#scene-library :is(.scene-badge,em) { position: absolute; top: 10px; left: 12px; color: #fff; background: #101722de; font: 600 12px/1.5 'Microsoft YaHei UI', sans-serif; padding: 3px 8px; }
+#scene-library .is-local { color: #82f5d4; }
+#scene-library em { left: auto; right: 12px; color: #ffe1a0; }
+#scene-library .scene-tile strong { font-size: 15px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 12px 14px 8px; }
+#scene-library .scene-tile small { display: block; margin: auto 14px 12px; color: #abc1d3; font-weight: 400; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+#scene-library .catalog-pages { justify-content: center; padding: 16px 0; }
+#scene-library .scene-detail .scene-art { height: clamp(115px, 24vh, 245px); margin: 14px 0; }
+#scene-library .scene-detail .scene-art b { font-size: 22px; }
+#scene-library article { padding: 16px; background: #192431; margin-top: 12px; overflow-wrap: anywhere; }
+#scene-library dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(170px,100%),1fr)); gap: 10px; margin: 14px 0; }
+#scene-library dt { font-size: 12px; color: #9aaec1; }
+#scene-library dd { margin: 2px 0; color: white; overflow-wrap: anywhere; }
+@media (max-width: 840px) {
+  #scene-library input[type=search] { flex-basis: 100%; }
+  #scene-library .scene-actions span { margin-left: 0; }
+}

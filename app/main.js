@@ -758,6 +758,13 @@ ipcMain.handle('aim:scene-library', async (event, action, value) => {
   const parent = BrowserWindow.fromWebContents(event.sender);
   const filters = [{ name: '训练场景', extensions: ['json'] }];
   if (action === 'list') return library.list();
+  if (action === 'workshop') {
+    const { syncedAt, warning, items } = publicCatalog.read();
+    const cards = require('./workshop-scenes.cjs').workshopScenes({
+      imports: library.all(), studio: studio.all(), downloads: downloadedList(), bundled: trainingSet, catalog: items,
+    });
+    return { cards, syncedAt, warning, skipped: library.list().skipped };
+  }
   if (action === 'import') {
     const { canceled, filePaths } = await dialog.showOpenDialog(parent, { title: '导入训练场景', filters, properties: ['openFile'] });
     if (canceled || !filePaths.length) return null;
