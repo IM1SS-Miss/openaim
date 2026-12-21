@@ -2,6 +2,7 @@
 const model = require('./personal-coach-model.cjs');
 const { catalog, selectBaseline, matchesReview } = require('./personal-coach-scenes.cjs');
 const { isDeepStrictEqual: same } = require('node:util');
+const { diagnose } = require('./personal-coach-diagnosis.cjs');
 const protocol = 1;
 const sequence = ['placement', 'duel'].flatMap(ability =>
   ['warmup', 'scored', 'scored', 'scored'].map(phase => ({ ability, phase })));
@@ -58,6 +59,7 @@ function report(data, a) {
     }
     return { ability: entry.ability, goal: entry.goal, limit: entry.limit, reviewed: entry.reviewed,
       version: entry.version, conditions: entry.reviewed ? { weapon: entry.weapon, durationSec: entry.durationSec } : null,
+      diagnosis: diagnose(data, a, entry, issue),
       runs, valid: n, median, initial, delta, issue, range: n ? [values[0], values.at(-1)] : null };
   });
   const last = rows.at(-1);
@@ -127,7 +129,15 @@ function transition(set, raw, action, now = Date.now()) {
     }
     default: throw new Error('未知评估操作');
   }
-  return { raw: model.exportData(data), view: report(data, a), launch };
+  const view = report(data, a);
+  // Save evidence links in the same write as the final round. Old reports are
+  // recomputed on read without modifying history or trusting imported text.
+  if (action.type === 'finish' && a.state === 'completed') {
+    for (const item of view.items) {
+      if (item.diagnosis?.record) data.diagnoses.push(item.diagnosis.record);
+    }
+  }
+  return { raw: model.exportData(data), view, launch };
 }
 // A launch is intentionally ephemeral. Reloading or pausing drops it, not the last saved round.
 function createSession() {

@@ -38,6 +38,28 @@
   }
   window.__aimCoach = { entry: () => button('个人教练', () => open(), 'coach-entry') };
 
+  function diagnosisPanel(d, map) {
+    const box = node('div', null, 'coach-finding');
+    if (d.message) {
+      box.append(node('b', '教练观察'), node('p', d.message));
+      return box;
+    }
+    const { record } = d;
+    const confidence = record.confidence === 'medium' ? '中' : '低';
+    box.append(node('b', d.title), node('p', record.observation), node('p', record.explanation),
+      node('p', `置信度：${confidence} · ${d.basis}`, 'confidence'));
+    const details = node('details');
+    details.append(node('summary', '查看依据与适用范围'), node('p', `${map} · ${d.scope}`), node('p', d.threshold));
+    for (const row of d.rows) {
+      const line = node('div', `${row.label}　${row.hits}/${row.shots} · ${pct(row.value)}${row.flagged ? '　符合' : ''}`);
+      line.dataset.roundId = row.id;
+      details.append(line);
+    }
+    details.append(node('p', `其他可能：${d.alternative}`));
+    box.append(details, node('p', `验证方法：${record.verify}`));
+    return box;
+  }
+
   function card(item) {
     const el = node('article');
     el.append(node('h3', names[item.ability]), node('div', `${maps[item.ability]}  /  v${item.version} · ${item.goal}`));
@@ -68,6 +90,7 @@
       el.append(line);
     }
     el.append(node('p', item.limit, 'limit'));
+    if (item.diagnosis) el.append(diagnosisPanel(item.diagnosis, maps[item.ability]));
     return el;
   }
 

@@ -44,3 +44,8 @@ html[data-aim-local]:not(#es) body .hall-root .es-ml button.coach-entry:is(:hove
   #aim-coach .gaps > div { grid-template-columns: 1fr 1fr; }
   #aim-coach .gaps > div span:last-child { grid-column: 1 / -1; }
 }
+#aim-coach .coach-finding { margin-top: 14px; padding: 12px; background: #101720; border-left: 3px solid #60dbbb; }
+#aim-coach .coach-finding .confidence { color: #83e6d0; }
+#aim-coach .coach-finding details { margin: 8px 0; }
+#aim-coach .coach-finding summary { color: #eef2fa; }
+#aim-coach .coach-finding details div { padding: 2px 0; font-variant-numeric: tabular-nums; }
