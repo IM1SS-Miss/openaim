@@ -20,6 +20,7 @@
 - `docs/personal-coach-prd.zh-CN.md`：产品需求及验收基线。
 - [T-001 字段映射与评审](docs/personal-coach-data-audit.zh-CN.md)：计量口径、可用性和诊断限制。
 - [T-002 数据模型与本地存储边界](docs/personal-coach-model.zh-CN.md)：字段、趋势准入及恢复规则。
+- [T-003 基准场景目录](docs/personal-coach-scenes.zh-CN.md)：适用范围、指标和准入依据。
 - `tasks.md`：项目唯一任务状态来源。
 - 代码按现有仓库结构放置；批准实现任务前由任务卡点明具体模块和文件。
 - 不为教练功能擅自引入新的顶级目录或基础设施。
@@ -30,8 +31,7 @@
 
 | 任务ID | 任务标题 | 所属模块 | 前置依赖 | 验收标准 (AC) | 验证命令 | 难度 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| T-003 | 建立基准场景目录与质量标注 | 场景内容 | T-001, T-002 | 1. 五项能力均有初测/复测候选场景或明确标出场景缺口；2. 标注训练目标、难度、条件、主指标与版本；3. 未审查场景无法进入基准测试；4. 场景构建校验通过 | `cd app; npm run check` | Medium | In Progress |
-| T-004 | 实现五项基准初测和结果报告 | 评估流程 | T-002, T-003 | 1. 能开始、暂停/恢复并完成有版本的初测；2. 按有效指标显示分项结果和趋势；3. 缺失/不足样本清晰标出；4. 设置或条件变化时不静默比较 | `cd app; npm test` | High | Blocked |
+| T-004 | 实现五项基准初测和结果报告 | 评估流程 | T-002, T-003 | 1. 能开始、暂停/恢复并完成有版本的初测；2. 按有效指标显示分项结果和趋势；3. 缺失/不足样本清晰标出；4. 设置或条件变化时不静默比较 | `cd app; npm test` | High | In Progress |
 | T-005 | 实现透明规则诊断与习惯证据提示 | 教练诊断 | T-004 | 1. 每个诊断呈现事实、解释、置信度、适用范围和验证方法；2. 低样本不形成确定性判断；3. 只用 T-001 确认的字段；4. 规则有边界案例验证 | `cd app; npm test` | High | Blocked |
 | T-006 | 实现计划生成、执行与当次复盘 | 计划闭环 | T-003, T-005 | 1. 计划遵守玩家时间约束并优先突出一个纠错点；2. 只选目标匹配的合格场景；3. 记录实际完成和当次指标；4. 支持中断、漏练、疲劳和调整难度 | `cd app; npm test` | High | Blocked |
 | T-007 | 实现周期复测、趋势调整与实战自评 | 闭环复测 | T-004, T-005, T-006 | 1. 相同基准条件复测可比较；2. 按达标、波动、未达标、漏练及状态反馈调整；3. 每个调整说明理由；4. 对局自评与训练测量分开保存/展示 | `cd app; npm test` | High | Blocked |
@@ -39,22 +39,22 @@
 
 ## 5. 当前任务卡
 
-### T-003：建立基准场景目录与质量标注
+### T-004：实现五项基准初测和结果报告
 
-**范围**：依据 [数据审计](docs/personal-coach-data-audit.zh-CN.md) 和 [模型 v1](docs/personal-coach-model.zh-CN.md)，核对 `scenarios/` 及 `app/training-set.json`，在 `docs/personal-coach-scenes.zh-CN.md` 记录审核依据。目录与准入验证分别放在 `app/personal-coach-scenes.cjs` 和 `scripts/test-personal-coach-scenes.cjs`。
+**范围**：使用 `app/personal-coach-scenes.cjs` 与 `app/personal-coach-model.cjs`，在 `app/personal-coach-assessment.cjs`、`app/main.js`、`app/preload.js` 和 `app/personal-coach.js` 中接入本地评估与报告，专项验证放在 `scripts/test-personal-coach-assessment.cjs`。
 
 **验收标准**：
 
-1. 五项能力逐一列出初测、复测的候选场景；缺口说明原因，不强配场景。
-2. 标注训练目标、难度、地图、武器、规则和条件、主指标口径、版本及证据。区分可测指标与模型暂未支持的指标。
-3. 未审核的候选场景无法进入基准测试，验证覆盖拒绝路径。
-4. 项目现有场景构建校验通过。
+1. 按协议版本开始、暂停、恢复并完成初测；中断不能产生伪完成。开局复核目录，实际条件与要求分开记录。
+2. 五项均有结果位置；只用已准入场景和有效指标展示成绩、单位、样本与可比趋势。定位和守点只报告对应命中率。
+3. 跟枪、预瞄和移动按目录明确标注待审或缺口，支持人工观察或待补状态；零枪、缺字段及低样本分开提示。
+4. 设置、协议或场景版本变化时说明原因并断开趋势；无有效证据不输出推断值。
 
 **验证命令**（项目根目录）：
 
 ```powershell
-npm --prefix app run check
-node --test scripts/test-personal-coach-scenes.cjs
+node --test scripts/test-personal-coach-assessment.cjs
+npm --prefix app test
 ```
 
 ## 6. 状态与评审门禁
@@ -72,3 +72,4 @@ node --test scripts/test-personal-coach-scenes.cjs
 | :--- | :--- | :--- | :--- |
 | T-001 | 审计训练数据能力并确认五项初测可测指标 | 2026-12-21 | Done，五项验收通过；[字段映射、验证命令与评审](docs/personal-coach-data-audit.zh-CN.md)。Web 工坊作为首版基准，分引擎、版本和条件比较。 |
 | T-002 | 定义教练数据模型和本地持久化边界 | 2026-12-21 | Done，[模型与验收记录](docs/personal-coach-model.zh-CN.md)；专项 6/6，全量 83/83（含专项）。 |
+| T-003 | 建立基准场景目录与质量标注 | 2026-12-21 | Done，[目录与评审](docs/personal-coach-scenes.zh-CN.md)。119 个场景通过构建检查，专项 7/7，全量 90/90。 |
