@@ -23,3 +23,13 @@
 #scene-library :is(button, select):is(:hover, :focus-visible) { outline: 2px solid white; }
 #scene-library [role=status] { color: #ffce8c; }
 #scene-library .scene-empty { padding: 28px; border: 1px dashed #395063; text-align: center; }
+#scene-library nav { margin-top: 14px; border-bottom: 1px solid #334150; }
+#scene-library nav button { border: 0; border-bottom: 3px solid transparent; background: transparent; color: #b2bdcb; }
+#scene-library nav button[aria-pressed=true] { color: #71e1cf; border-color: currentColor; }
+#scene-library .catalog-filters { margin-top: 14px; }
+#scene-library input[type=search] { flex: 1 1 200px; min-width: 0; padding: 10px 14px; border: 1px solid #395063; background: #111c28; color: #fff; font: inherit; }
+#scene-library .catalog-summary { font-size: 13px; color: #a1abb9; }
+#scene-library .catalog-pages { justify-content: center; padding-top: 10px; }
+#scene-library button:disabled { opacity: .5; cursor: default; }
+#scene-library .catalog-online { font-size: 13px; padding: 6px 12px; background: #202c38; }
+#scene-library em { margin-left: 10px; color: #62dcca; font: 600 12px sans-serif; }

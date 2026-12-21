@@ -736,6 +736,22 @@ function imports() {
   }
   return importedScenes;
 }
+// The catalog has its own ephemeral session. No workshop login, game profile or URL from the renderer.
+const publicCatalog = require('./scene-catalog.cjs').createCatalog(app.getPath('userData'),
+  (url, options) => session.fromPartition('public-scene-catalog', { cache: false }).fetch(url, options));
+ipcMain.handle('aim:scene-catalog', async (event, action) => {
+  if (new URL(event.senderFrame.url).origin !== ORIGIN) throw Error('仅支持本地大厅');
+  if (action === 'read') return publicCatalog.read();
+  if (action === 'clear') return publicCatalog.clear();
+  if (action === 'refresh') {
+    try { return await publicCatalog.refresh(); }
+    catch (error) {
+      const reason = /^(公开目录|目录缓存)/.test(error.message) ? error.message : '同步失败，请检查网络或本地存储。';
+      return { ...publicCatalog.read(), warning: reason };
+    }
+  }
+  throw Error('未知目录操作');
+});
 ipcMain.handle('aim:scene-library', async (event, action, value) => {
   if (new URL(event.senderFrame.url).origin !== ORIGIN) throw Error('仅支持本地大厅');
   const library = imports();
