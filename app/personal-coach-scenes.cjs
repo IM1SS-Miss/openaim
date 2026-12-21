@@ -45,6 +45,37 @@ const catalog = [
 catalog.forEach(Object.freeze);
 Object.freeze(catalog);
 
+// Deliberately separate from the benchmark list, including for retests.
+const practice = Object.freeze([
+  {
+    ability: "placement",
+    file: "split-a-main-attack-pre-aim-easy.json",
+    name: "Split — A Main attack",
+    shareCode: "42892b6f8794298d",
+    sceneHash: "77447180234b3e87",
+    mapId: "bonsai",
+    type: "aim",
+    author: "uncs",
+    digest: "30a011ad1575406950e541e02d00762d7c5b30aeafc0756e2456910c760189fc",
+    difficulty: "easy",
+    targetProfile: "bonsai-static-15",
+  },
+  {
+    ability: "duel",
+    file: "creator-sunset-drill-top-mid-holding.json",
+    name: "Sunset · Top Mid",
+    shareCode: "495941d35d9239d8",
+    sceneHash: "73327dc49372c4b2",
+    mapId: "juliett",
+    type: "hold",
+    author: "openVaim",
+    digest: "73327dc49372c4b278a4704ff5086e9fa716e0b4438006a504dbd58ca71f9afc",
+    difficulty: "hard",
+    targetProfile: "sunset-top-peekers-10",
+  },
+].map(item => Object.freeze({ ...item, version: 1, reviewed: true, scoring: 'clicking',
+  metric: 'accuracy', weapon: 'vandal', durationSec: 60 })));
+
 function sceneRecord(entry) {
   const { shareCode, sceneHash, version, mapId, ability, difficulty } = entry;
   return { id: `coach:${shareCode}:v${version}`, shareCode, sceneHash, version, mapId, ability, difficulty, reviewed: true };
@@ -56,7 +87,12 @@ function approved(entry) {
 
 // Check persisted metadata against the local review, even after an import.
 function matchesReview(scene, snapshot) {
-  const entry = catalog.find(x => x.ability === scene?.ability);
+  return matches(catalog.find(x => x.ability === scene?.ability), scene, snapshot);
+}
+function matchesPractice(scene, snapshot) {
+  return matches(practice.find(x => x.ability === scene?.ability), scene, snapshot);
+}
+function matches(entry, scene, snapshot) {
   return approved(entry) && isDeepStrictEqual(scene, sceneRecord(entry)) &&
     snapshot?.engine === 'web' && snapshot.weapon === entry.weapon &&
     snapshot.durationSec === entry.durationSec && snapshot.targetProfile === entry.targetProfile;
@@ -71,6 +107,14 @@ function selectBaseline(set, ability, phase, baseline) {
   if (phase !== 'initial' && phase !== 'retest') return { reason: 'invalid-phase' };
   const record = sceneRecord(entry);
   if (phase === 'retest' && !isDeepStrictEqual(record, baseline)) return { reason: 'baseline-mismatch' };
+  return selectReviewed(set, entry, record);
+}
+function selectPractice(set, ability) {
+  const entry = practice.find(x => x.ability === ability);
+  if (!approved(entry)) return { reason: 'no-practice' };
+  return selectReviewed(set, entry, sceneRecord(entry));
+}
+function selectReviewed(set, entry, record) {
   const items = Array.isArray(set?.items) ? set.items.filter(i => i?.shareCode === entry.shareCode) : [];
   const source = set?.scenes?.[entry.shareCode];
   if (items.length !== 1 || !source) return { reason: 'missing-or-duplicate' };
@@ -85,4 +129,4 @@ function selectBaseline(set, ability, phase, baseline) {
     durationSec: entry.durationSec, targetProfile: entry.targetProfile }, metric: entry.metric };
 }
 
-module.exports = { catalog, selectBaseline, matchesReview };
+module.exports = { catalog, selectBaseline, matchesReview, practice, selectPractice, matchesPractice };

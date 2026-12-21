@@ -103,18 +103,38 @@ function validate(data) {
   }
   for (const p of data.plans) {
     fields(p, { id: text, version: positive, diagnosisId: ref('diagnoses'), budgetMin: positive,
-      goal: text, sceneId: ref('scenes'), rounds: positive });
+      goal: text, sceneId: ref('scenes'), rounds: positive,
+      ...(p.version === 2 ? { createdAt: count, pace: oneOf('slow', 'normal'), tired: oneOf(true, false),
+        feedback: nullable(oneOf('steady', 'rushed', 'fatigued')) } : {}) });
+    if (p.version === 2) {
+      requireValid(p.budgetMin <= 1440 && p.rounds <= (p.tired ? 2 : 4) && p.rounds * 60 + (p.rounds - 1) * 30 <= p.budgetMin * 60, 'plan budget');
+      const target = byId.scenes.get(p.sceneId).ability;
+      const evidence = byId.diagnoses.get(p.diagnosisId).roundIds;
+      requireValid(evidence.every(id => byId.scenes.get(byId.rounds.get(id).sceneId).ability === target), 'plan goal');
+      requireValid(evidence.every(id => byId.rounds.get(id).createdAt <= p.createdAt), 'plan before evidence');
+    }
     requireValid(byId.scenes.get(p.sceneId).reviewed, 'plan scene');
   }
   const used = new Set();
   const completed = new Map();
   for (const c of data.completions) {
     fields(c, { id: text, planId: ref('plans'), roundId: nullable(ref('rounds')),
-      state: oneOf('completed', 'skipped', 'interrupted'), at: count });
+      state: oneOf('completed', 'skipped', 'interrupted'), at: count,
+      ...(byId.plans.get(c.planId)?.version === 2 ? { pace: oneOf('slow', 'normal'),
+        seconds: nullable(n => Number.isFinite(n) && n >= 0) } : {}) });
+    const plan = byId.plans.get(c.planId);
+    if (plan.version === 2) {
+      const done = completed.get(c.planId) ?? 0;
+      requireValid(c.at >= plan.createdAt, 'attempt before plan');
+      requireValid(done < plan.rounds, 'plan closed');
+      if (c.state === 'skipped') completed.set(c.planId, done + 1);
+      if (c.state !== 'completed') requireValid(c.seconds === null, 'unplayed duration');
+    }
     const r = byId.rounds.get(c.roundId);
     if (r) {
       requireValid(!used.has(r.id) && r.sceneId === byId.plans.get(c.planId).sceneId &&
-        r.phase === 'practice' && c.at >= r.createdAt, 'completion round');
+        r.phase === 'practice' && r.assessmentId === null && c.at >= r.createdAt &&
+        (plan.version !== 2 || r.createdAt >= plan.createdAt), 'completion round');
       used.add(r.id);
     }
     if (c.state === 'completed') {
@@ -125,6 +145,9 @@ function validate(data) {
     } else {
       requireValid(!r || (c.state === 'interrupted' && r.end === null), 'completion state');
     }
+  }
+  for (const plan of data.plans) {
+    if (plan.version === 2 && plan.feedback) requireValid(completed.get(plan.id) === plan.rounds, 'early feedback');
   }
   return data;
 }

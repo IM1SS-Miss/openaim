@@ -3,6 +3,7 @@ const model = require('./personal-coach-model.cjs');
 const { catalog, selectBaseline, matchesReview } = require('./personal-coach-scenes.cjs');
 const { isDeepStrictEqual: same } = require('node:util');
 const { diagnose } = require('./personal-coach-diagnosis.cjs');
+const plan = require('./personal-coach-plan.cjs');
 const protocol = 1;
 const sequence = ['placement', 'duel'].flatMap(ability =>
   ['warmup', 'scored', 'scored', 'scored'].map(phase => ({ ability, phase })));
@@ -80,7 +81,13 @@ function transition(set, raw, action, now = Date.now()) {
   }
   const available = () => !a || ['completed','aborted'].includes(a.state);
   let launch;
-  switch (action.type) {
+  const latest = plan.summary(data, data.plans.at(-1));
+  if (action.type === 'start') check(!latest || latest.closed, '请先完成或跳过剩余练习');
+  if (['plan', 'skip', 'pace', 'rest', 'feedback'].includes(action.type) ||
+      (action.planId && ['launch', 'finish'].includes(action.type))) {
+    check(a?.state === 'completed', '请先完成评估');
+    launch = plan.apply(set, data, report(data, a), action, now);
+  } else switch (action.type) {
     case 'read': break;
     case 'start': {
       check(available(), '请先完成或结束当前评估');
@@ -132,11 +139,14 @@ function transition(set, raw, action, now = Date.now()) {
   const view = report(data, a);
   // Save evidence links in the same write as the final round. Old reports are
   // recomputed on read without modifying history or trusting imported text.
-  if (action.type === 'finish' && a.state === 'completed') {
+  if (action.type === 'finish' && !action.planId && a.state === 'completed') {
     for (const item of view.items) {
       if (item.diagnosis?.record) data.diagnoses.push(item.diagnosis.record);
     }
   }
+  const current = plan.summary(data, data.plans.at(-1));
+  if (current && (!current.closed || view.items.some(item => item.diagnosis?.record?.id === current.diagnosisId))) view.plan = current;
+  view.recommendation = plan.recommendation(set, view);
   return { raw: model.exportData(data), view, launch };
 }
 // A launch is intentionally ephemeral. Reloading or pausing drops it, not the last saved round.
@@ -145,7 +155,7 @@ function createSession() {
   return (set, raw, action, now) => {
     if (action.type === 'finish') {
       check(pending && action.token === pending.token && action.id === pending.id &&
-        action.index === pending.index, '本轮已中断或已结算，请重新启动');
+        action.index === pending.index && action.planId === pending.planId, '本轮已中断或已结算，请重新启动');
     }
     const output = transition(set, raw, action, now);
     if (action.type !== 'read') pending = output.launch;

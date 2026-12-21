@@ -1,11 +1,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { catalog } = require('../app/personal-coach-scenes.cjs');
+const { catalog, practice } = require('../app/personal-coach-scenes.cjs');
 const { createSession } = require('../app/personal-coach-assessment.cjs');
 const { resultFor } = require('../app/personal-coach-bridge.cjs');
 const read = f => fs.readFileSync(path.resolve(__dirname, '..', f), 'utf8').replace(/^\uFEFF/, '');
 const set = { items: [], scenes: {} };
-for (const entry of catalog.filter(x => x.reviewed)) {
+for (const entry of [...catalog, ...practice].filter(x => x.reviewed)) {
   const { item, scene } = JSON.parse(read(`scenarios/${entry.file}`));
   if (typeof scene.doc !== 'string') scene.doc = JSON.stringify(scene.doc);
   set.items.push(item);
@@ -22,9 +22,15 @@ function evidence({ scene: { shareCode, sceneHash }, token }) {
 function player(initial = null) {
   const send = createSession();
   let raw = initial, view, clock = 1000;
+  if (initial) {
+    const saved = JSON.parse(initial);
+    for (const group of ['assessments', 'rounds', 'plans', 'completions']) {
+      for (const row of saved[group]) clock = Math.max(clock, row.startedAt ?? row.createdAt ?? row.at ?? 0);
+    }
+  }
   function act(type, props = {}, source = set) {
     const result = send(source, raw, { type, id: view?.id, index: view?.progress, ...props }, ++clock);
-    if (!['read', 'launch'].includes(type)) raw = result.raw;
+    if (type !== 'read' && (type !== 'launch' || props.planId)) raw = result.raw;
     view = result.view;
     return result.launch || view;
   }

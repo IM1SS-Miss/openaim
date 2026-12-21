@@ -1,4 +1,4 @@
-const { catalog } = require('./personal-coach-scenes.cjs');
+const { catalog, practice } = require('./personal-coach-scenes.cjs');
 
 // Adapt both copies at serve time. If an upstream anchor moves, leave gameplay intact.
 // The Web scorer runs either in the page or a Worker. Keep its evidence on the
@@ -33,12 +33,12 @@ function adaptView(source) {
 // Derive target identity from the actual Web scorer and the verified source.
 function resultFor(set, input, build) {
   const { evidence, settings, ...result } = input;
-  const entry = catalog.find(x => x.reviewed && x.shareCode === result.shareCode);
+  const entry = [...catalog, ...practice].find(x => x.reviewed && x.shareCode === result.shareCode);
   if (!entry || !evidence) throw new Error('缺少 Web 训练证据');
   const doc = JSON.parse(set.scenes[entry.shareCode].doc);
   if (evidence.map !== doc.environment.map || evidence.scenario !== doc.meta.id ||
       evidence.scoring !== doc.rules.scoring || evidence.actors !== doc.actors.length ||
-      evidence.spawners !== doc.spawners.length) throw new Error('实际场景与基准不同，请还原场景');
+      evidence.spawners !== doc.spawners.length) throw new Error('实际场景与目录不同，请还原场景');
   const observed = settings && typeof settings.crosshair === 'string' && settings.crosshair &&
     typeof settings.resolution === 'string' && settings.resolution && settings.display &&
     Number.isFinite(settings.sensitivity) && settings.sensitivity > 0 &&

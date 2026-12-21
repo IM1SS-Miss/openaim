@@ -94,6 +94,59 @@
     return el;
   }
 
+  const paceName = pace => pace === 'slow' ? '减压' : '标准';
+  const time = seconds => seconds == null ? '未记录' : `${Math.floor(seconds / 60)} 分 ${Math.floor(seconds % 60)} 秒`;
+  function planPanel(rec, plan) {
+    const box = node('section', null, 'coach-plan');
+    const buttons = () => node('div', null, 'plan-actions');
+    const action = (type, extra) => run(type, { planId: plan.id, index: plan.index, ...extra });
+    if (plan) {
+      const { runs, closed, skipped, interrupted, rounds, pace } = plan;
+      box.append(node('h3', `${closed ? '当次复盘' : '今日训练'} · ${plan.name}`), node('b', plan.goal),
+        node('p', `预算 ${plan.budgetMin} 分钟 · 计划 ${rounds} 轮，含休息 ${time(plan.plannedSec)} · 实练 ${time(plan.playedSec)}`),
+        node('p', `完成 ${runs.length}/${rounds} 轮 · 跳过 ${skipped} 轮 · 中断 ${interrupted} 次`));
+      for (const r of runs) {
+        const result = r.issue || `${pct(r.value)} · ${r.shots < 10 ? '样本不足' : r.met ? '达到练习目标' : '继续巩固'}`;
+        box.append(node('div', `第 ${r.slot} 轮 · ${paceName(r.pace)} · ${end[r.end]} · ${time(r.seconds)} · ${r.hits ?? '—'}/${r.shots ?? '—'} 枪 · ${result}`));
+      }
+      box.append(node('p', '练习不计入基准趋势。每轮至少 10 枪，减压目标 40%，标准目标 50%（试行）。切换只调整节奏提示与目标，场景难度不变。', 'limit'));
+      if (!closed) {
+        box.append(node('p', `${paceName(pace)} · Vandal · 每轮限时 60 秒，轮间休息 30 秒。${pace === 'slow' ? '放慢节奏，逐个确认。' : '按正常节奏练习。'}`));
+        const controls = buttons();
+        controls.append(button(`进入第 ${plan.index + 1} 轮`, () => action('launch'), 'primary'),
+          button(pace === 'normal' ? '切换减压' : '恢复标准', () => action('pace')),
+          button('跳过本轮', () => action('skip')), button('疲劳，结束训练', () => action('rest')));
+        box.append(controls);
+        return box;
+      }
+      if (runs.length) {
+        const feedback = buttons();
+        feedback.append(node('span', '这次能按提示完成动作吗？'));
+        for (const [key, text] of [['steady', '能稳定做到'], ['rushed', '有些仓促'], ['fatigued', '感到疲劳']]) {
+          const b = button(text, () => action('feedback', { feedback: key }));
+          b.setAttribute('aria-pressed', String(key === plan.feedback));
+          feedback.append(b);
+        }
+        box.append(feedback);
+      }
+      box.append(node('p', plan.advice, 'delta'));
+    }
+    if (!rec?.scene) {
+      if (rec?.message) box.append(node('p', rec.message));
+      return box;
+    }
+    box.append(node('h3', `${plan ? '再次练习' : '今日训练'} · ${rec.name}`), node('p', rec.record.observation), node('b', rec.goal));
+    const options = buttons();
+    const budget = node('input');
+    budget.type = 'number'; budget.min = '1'; budget.max = '1440'; budget.value = String(plan?.budgetMin ?? 5);
+    const label = node('label', '可用分钟 '); label.append(budget);
+    const tired = node('input'); tired.type = 'checkbox'; tired.checked = plan?.feedback === 'fatigued';
+    const status = node('label'); status.append(tired, ' 今天有些累（减压，最多 2 轮）');
+    options.append(label, status, button('生成计划', () => run('plan', { budgetMin: budget.valueAsNumber, tired: tired.checked }), plan ? '' : 'primary'));
+    box.append(options);
+    return box;
+  }
+
   function render() {
     const { state, next, last, progress, total, items } = view;
     const ongoing = state === 'active' || state === 'paused';
@@ -132,7 +185,9 @@
         gaps.append(row);
       }
     }
-    panel.replaceChildren(head, banner, track, info, notice, grid, gaps, actions);
+    const plan = complete ? planPanel(view.recommendation, view.plan) : null;
+    if (view.plan && !view.plan.closed) actions.replaceChildren(node('span', '完成或跳过剩余练习后可复测。'));
+    panel.replaceChildren(head, banner, track, info, notice, ...(plan ? [plan] : []), grid, gaps, actions);
     panel.querySelector('.primary')?.focus({ preventScroll: true });
   }
 
@@ -140,10 +195,13 @@
     if (busy) return;
     busy = true;
     try {
+      if (type === 'launch' && (!window.__aimLobby?.ready() || window.__aimPlaylist?.live)) {
+        throw new Error('请先结束训练列表并返回大厅');
+      }
       const raw = localStorage.getItem(key);
       const data = await window.__aimDesktop.coachAssessment(raw, { type, id: view?.id, index: view?.progress, ...extra });
       if (raw !== localStorage.getItem(key)) throw new Error('本地记录已变化，请重新打开');
-      if (type !== 'read' && type !== 'launch') localStorage.setItem(key, data.raw);
+      if (type !== 'read' && (type !== 'launch' || extra.planId)) localStorage.setItem(key, data.raw);
       view = data.view;
       notice.textContent = message;
       if (data.launch) launch(data.launch);
@@ -156,7 +214,7 @@
     } finally { busy = false; }
   }
 
-  function launch({ token, scene, index, id }) {
+  function launch({ token, scene, index, id, planId }) {
     const lobby = window.__aimLobby;
     if (!lobby?.ready() || window.__aimPlaylist?.live) throw new Error('请先结束训练列表并返回大厅');
     let raw, seen = false, bound = false, saving;
@@ -170,7 +228,7 @@
       },
       capture(record, counters, launchToken) {
         if (launchToken === token && matches(record) && !counters.native && counters.coach && !window.__aimWatchedRound) {
-          raw = { id: record.id, hits: counters.hits, shots: counters.shots,
+          raw = { id: record.id, seconds: counters.duration, hits: counters.hits, shots: counters.shots,
             evidence: { ...counters.coach, durationSec: counters.configuredDuration } };
         }
         return record;
@@ -181,7 +239,7 @@
           const settings = { sensitivity: state.sensitivity?.value, crosshair: JSON.stringify(state.crosshair?.value ?? undefined),
             display: JSON.stringify(state.displaySettings?.value ?? undefined), resolution: `${innerWidth}×${innerHeight} @${devicePixelRatio}`,
             stable: state.settingsDirty?.value === false };
-          saving = run('finish', { token, id, index, result: { ...raw, settings, source, eligible, engine: 'web', watched: false,
+          saving = run('finish', { token, id, index, planId, result: { ...raw, settings, source, eligible, engine: 'web', watched: false,
             end: record.end, shareCode: record.shareCode, sceneHash: record.sceneHash } });
           delete window.__aimCoachRun;
         } catch { saving = Promise.resolve('设置读取失败，请重练本轮'); }
@@ -191,7 +249,7 @@
     close();
     if (!lobby.start(scene.shareCode)) {
       delete window.__aimCoachRun;
-      setTimeout(() => open('大厅未找到基准场景，请确认已显示该场景'), 0);
+      setTimeout(() => open('大厅未找到训练场景，请确认已显示该场景'), 0);
       return;
     }
     const timer = setInterval(async () => {
