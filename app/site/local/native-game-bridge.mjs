@@ -9,7 +9,7 @@
 // True in the desktop app's page (not in the Worker thread) when Video > 3D engine is Native.
 export function nativeEngineWanted() {
   try {
-    return typeof window !== "undefined" && !globalThis.__aimWorkerThread && !!window.__aimDesktop?.native
+    return typeof window !== "undefined" && !globalThis.__aimWorkerThread && !globalThis.__aimCoachRun && !!window.__aimDesktop?.native
       && localStorage.getItem("aim-3d-engine-v1") === "native";
   } catch { return false; }
 }

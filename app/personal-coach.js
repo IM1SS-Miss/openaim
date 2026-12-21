@@ -1,0 +1,183 @@
+(() => {
+  if (window.__aimCoach || !window.__aimDesktop?.coachAssessment) return;
+  const key = 'personal-coach-v1';
+  const names = { placement: '定位与首发', tracking: '跟枪与切换', duel: '守点对枪', preaim: '预瞄', movement: '移动与射击' };
+  const maps = { placement: 'Haven · C Long', duel: 'Sunset · Lower Mid' };
+  const end = { died: '阵亡', time: '到时', cleared: '清场' };
+  const pct = n => `${n.toFixed(1)}%`;
+  const date = n => new Date(n).toLocaleDateString('zh-CN');
+  const node = (tag, text, cls) => {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (cls) el.className = cls;
+    return el;
+  };
+  function button(label, action, cls) {
+    const b = node('button', label, cls);
+    b.type = 'button';
+    b.addEventListener('click', action);
+    return b;
+  }
+  const panel = node('dialog');
+  panel.id = 'aim-coach';
+  panel.setAttribute('aria-label', '个人教练');
+  panel.setAttribute('aria-modal', 'true');
+  panel.addEventListener('keydown', e => e.stopPropagation());
+  const notice = node('div', '', 'warning');
+  notice.setAttribute('role', 'status');
+  const close = () => panel.close();
+  panel.addEventListener('close', () => { if (!panel.open) panel.remove(); });
+  let busy = false, view;
+  function open(message = '') {
+    if (!panel.open) {
+      document.body.append(panel);
+      panel.replaceChildren(button('返回大厅', close), notice);
+      panel.showModal();
+    }
+    run('read', {}, message);
+  }
+  window.__aimCoach = { entry: () => button('个人教练', () => open(), 'coach-entry') };
+
+  function card(item) {
+    const el = node('article');
+    el.append(node('h3', names[item.ability]), node('div', `${maps[item.ability]}  /  v${item.version} · ${item.goal}`));
+    const label = item.median == null ? '—' : pct(item.median);
+    const stats = node('div', null, 'stats');
+    stats.append(node('strong', label), node('span', `命中率中位数 · ${item.valid}/3 轮`));
+    el.append(stats);
+    if (item.valid && item.valid < 3) el.append(node('p', '样本不足，结果暂定，不计趋势', 'warning'));
+    if (!item.valid && item.runs.length && !item.issue) el.append(node('p', '暂无有效样本', 'warning'));
+    if (item.range && item.valid > 1) el.append(node('p', `范围 ${item.range.map(pct).join(' – ')}`));
+    if (item.issue) el.append(node('p', `${item.issue}，不比较趋势`, 'warning'));
+    if (item.delta !== null) {
+      const change = `${item.delta > 0 ? '+' : ''}${item.delta.toFixed(1)} 个百分点`;
+      el.append(node('p', `${date(view.baselineDate)} 初测 ${pct(item.initial)} → ${date(view.startedAt)} 复测 ${change}`, 'delta'));
+      for (const [name, value] of [['初测', item.initial], ['复测', item.median]]) {
+        const row = node('div', name, 'bar');
+        const meter = node('meter');
+        meter.max = 100; meter.value = value; meter.setAttribute('aria-label', name);
+        row.append(meter, pct(value)); el.append(row);
+      }
+    }
+    for (const [index, r] of item.runs.entries()) {
+      const line = node('details');
+      const counts = `${r.hits ?? '—'}/${r.shots ?? '—'}`;
+      line.append(node('summary', `第 ${index + 1} 轮 · ${end[r.end]} · ${counts}　${r.issue || pct(r.value)}`, r.issue ? 'warning' : ''));
+      const s = r.snapshot;
+      line.append(node('p', s ? `${s.engine} ${s.build} · ${s.weapon} · 限时 ${s.durationSec} 秒 · 灵敏度 ${s.sensitivity} · ${s.resolution}` : '无完整设置快照'));
+      el.append(line);
+    }
+    el.append(node('p', item.limit, 'limit'));
+    return el;
+  }
+
+  function render() {
+    const { state, next, last, progress, total, items } = view;
+    const ongoing = state === 'active' || state === 'paused';
+    const complete = state === 'completed';
+    const title = complete ? '评估报告' : state === 'paused' ? '评估已暂停' : state === 'aborted' ? '本次评估已终止' : view.baselineId ? '基准复测' : '基准初测';
+    const head = node('header');
+    head.append(node('small', `个人教练   /   协议 v${view.version}   ·   仅本机保存`), button('返回大厅  ×', close));
+    const banner = node('section');
+    banner.append(node('h2', title), node('b', `${progress} / ${total} 轮`));
+    const track = node('div', null, 'track');
+    for (let i = 0; i < total; i++) track.append(node('i', '', i < progress ? 'done' : i === progress && ongoing ? 'next' : ''));
+    const actions = node('footer');
+    if (ongoing && !next) {
+      actions.append(button('结束旧评估', () => run('abort')));
+    } else if (ongoing) {
+      if (state === 'active') {
+        actions.append(button(next.phase === 'warmup' ? '进入熟悉轮' : '进入计分轮', () => run('launch'), 'primary'), button('暂停评估', () => run('pause')));
+      } else actions.append(button('恢复评估', () => run('resume'), 'primary'));
+      actions.append(button('终止本次', () => actions.replaceChildren(node('span', '终止后保留记录，无法续练。'), button('取消', render), button('确认终止', () => run('abort')))));
+    } else {
+      if (complete || view.baselineId) actions.append(button('按初测条件复测', () => run('start', { retest: true }), 'primary'));
+      actions.append(button(complete ? '重新初测' : '开始初测', () => run('start'), complete ? '' : 'primary'));
+    }
+    const info = node('div', null, 'guide');
+    if (ongoing && next) info.append(node('b', `下一轮 · ${maps[next.ability]}  /  ${next.phase === 'warmup' ? '熟悉操作，不计分' : `计分 ${progress % 4}/3`}`));
+    if (last) info.append(node('p', `上一轮${last.phase === 'warmup' ? '（熟悉）' : ''}：${last.issue || `命中 ${last.hits} / ${last.shots} 枪`}`, last.issue ? 'warning' : ''));
+    info.append(node('p', 'Web 引擎 · Vandal · 每轮限时 60 秒。每项先熟悉 1 轮，再测 3 轮。命中率 = 命中枪数 ÷ 总枪数。'));
+    if (!complete) info.append(node('p', '请先确认灵敏度、准星、分辨率和帧率稳定。结算后返回大厅继续，中途退出需重练本轮。'));
+    const grid = node('div', null, 'cards');
+    const gaps = node('div', null, 'gaps');
+    for (const item of items) {
+      if (item.reviewed) grid.append(card(item));
+      else {
+        const row = node('div');
+        row.append(node('b', names[item.ability]), node('span', item.ability === 'movement' ? '待补场景' : '待审核'), node('span', item.limit));
+        gaps.append(row);
+      }
+    }
+    panel.replaceChildren(head, banner, track, info, notice, grid, gaps, actions);
+    panel.querySelector('.primary')?.focus({ preventScroll: true });
+  }
+
+  async function run(type, extra = {}, message = '') {
+    if (busy) return;
+    busy = true;
+    try {
+      const raw = localStorage.getItem(key);
+      const data = await window.__aimDesktop.coachAssessment(raw, { type, id: view?.id, index: view?.progress, ...extra });
+      if (raw !== localStorage.getItem(key)) throw new Error('本地记录已变化，请重新打开');
+      if (type !== 'read' && type !== 'launch') localStorage.setItem(key, data.raw);
+      view = data.view;
+      notice.textContent = message;
+      if (data.launch) launch(data.launch);
+      else if (panel.open) render();
+      return '';
+    } catch (err) {
+      const error = `未保存本次操作：${err.message.split('Error: ').at(-1)}`;
+      notice.textContent = error;
+      return error;
+    } finally { busy = false; }
+  }
+
+  function launch({ token, scene, index, id }) {
+    const lobby = window.__aimLobby;
+    if (!lobby?.ready() || window.__aimPlaylist?.live) throw new Error('请先结束训练列表并返回大厅');
+    let raw, seen = false, bound = false, saving;
+    const start = Date.now();
+    const matches = record => record?.shareCode === scene.shareCode && record.sceneHash === scene.sceneHash;
+    const current = {
+      bindScene(brief) {
+        if (bound || brief?.source !== 'workshop' || !matches(brief.workshop)) return;
+        bound = true;
+        return token;
+      },
+      capture(record, counters, launchToken) {
+        if (launchToken === token && matches(record) && !counters.native && counters.coach && !window.__aimWatchedRound) {
+          raw = { id: record.id, hits: counters.hits, shots: counters.shots,
+            evidence: { ...counters.coach, durationSec: counters.configuredDuration } };
+        }
+        return record;
+      },
+      settle(record, state, source, eligible) {
+        if (saving || !raw || raw.id !== record.id || !matches(record) || source !== 'workshop' || window.__aimWatchedRound) return;
+        try {
+          const settings = { sensitivity: state.sensitivity?.value, crosshair: JSON.stringify(state.crosshair?.value ?? undefined),
+            display: JSON.stringify(state.displaySettings?.value ?? undefined), resolution: `${innerWidth}×${innerHeight} @${devicePixelRatio}`,
+            stable: state.settingsDirty?.value === false };
+          saving = run('finish', { token, id, index, result: { ...raw, settings, source, eligible, engine: 'web', watched: false,
+            end: record.end, shareCode: record.shareCode, sceneHash: record.sceneHash } });
+          delete window.__aimCoachRun;
+        } catch { saving = Promise.resolve('设置读取失败，请重练本轮'); }
+      },
+    };
+    window.__aimCoachRun = current;
+    close();
+    if (!lobby.start(scene.shareCode)) {
+      delete window.__aimCoachRun;
+      setTimeout(() => open('大厅未找到基准场景，请确认已显示该场景'), 0);
+      return;
+    }
+    const timer = setInterval(async () => {
+      const playing = document.body.classList.contains('al-training-active');
+      seen ||= playing;
+      if (playing || !lobby.ready() || (!seen && !saving && Date.now() - start < 30000)) return;
+      clearInterval(timer);
+      if (window.__aimCoachRun === current) delete window.__aimCoachRun;
+      open(saving ? await saving : '没有收到匹配的完整结算，本轮未计入，请重练');
+    }, 350);
+  }
+})();

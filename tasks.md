@@ -21,6 +21,7 @@
 - [T-001 字段映射与评审](docs/personal-coach-data-audit.zh-CN.md)：计量口径、可用性和诊断限制。
 - [T-002 数据模型与本地存储边界](docs/personal-coach-model.zh-CN.md)：字段、趋势准入及恢复规则。
 - [T-003 基准场景目录](docs/personal-coach-scenes.zh-CN.md)：适用范围、指标和准入依据。
+- [T-004 基准初测与报告](docs/personal-coach-assessment.zh-CN.md)：评估协议、样本准入与验证记录。
 - `tasks.md`：项目唯一任务状态来源。
 - 代码按现有仓库结构放置；批准实现任务前由任务卡点明具体模块和文件。
 - 不为教练功能擅自引入新的顶级目录或基础设施。
@@ -31,29 +32,28 @@
 
 | 任务ID | 任务标题 | 所属模块 | 前置依赖 | 验收标准 (AC) | 验证命令 | 难度 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| T-004 | 实现五项基准初测和结果报告 | 评估流程 | T-002, T-003 | 1. 能开始、暂停/恢复并完成有版本的初测；2. 按有效指标显示分项结果和趋势；3. 缺失/不足样本清晰标出；4. 设置或条件变化时不静默比较 | `cd app; npm test` | High | In Progress |
-| T-005 | 实现透明规则诊断与习惯证据提示 | 教练诊断 | T-004 | 1. 每个诊断呈现事实、解释、置信度、适用范围和验证方法；2. 低样本不形成确定性判断；3. 只用 T-001 确认的字段；4. 规则有边界案例验证 | `cd app; npm test` | High | Blocked |
+| T-005 | 实现透明规则诊断与习惯证据提示 | 教练诊断 | T-004 | 1. 每个诊断呈现事实、解释、置信度、适用范围和验证方法；2. 低样本不形成确定性判断；3. 只用 T-001 确认的字段；4. 规则有边界案例验证 | `cd app; npm test` | High | In Progress |
 | T-006 | 实现计划生成、执行与当次复盘 | 计划闭环 | T-003, T-005 | 1. 计划遵守玩家时间约束并优先突出一个纠错点；2. 只选目标匹配的合格场景；3. 记录实际完成和当次指标；4. 支持中断、漏练、疲劳和调整难度 | `cd app; npm test` | High | Blocked |
 | T-007 | 实现周期复测、趋势调整与实战自评 | 闭环复测 | T-004, T-005, T-006 | 1. 相同基准条件复测可比较；2. 按达标、波动、未达标、漏练及状态反馈调整；3. 每个调整说明理由；4. 对局自评与训练测量分开保存/展示 | `cd app; npm test` | High | Blocked |
 | T-008 | 完成端到端隐私、恢复和闭环验证 | 发布门禁 | T-007 | 1. 离线完成初测到复测全流程；2. 导出/删除和恢复行为可验证；3. 异常中断不产生伪完成；4. PRD AC-1 至 AC-10 均有验证证据 | `cd app; npm test` 并按 PRD 运行端到端验收清单 | High | Blocked |
 
 ## 5. 当前任务卡
 
-### T-004：实现五项基准初测和结果报告
+### T-005：实现透明规则诊断与习惯证据提示
 
-**范围**：使用 `app/personal-coach-scenes.cjs` 与 `app/personal-coach-model.cjs`，在 `app/personal-coach-assessment.cjs`、`app/main.js`、`app/preload.js` 和 `app/personal-coach.js` 中接入本地评估与报告，专项验证放在 `scripts/test-personal-coach-assessment.cjs`。
+**范围**：依据 PRD 第 7 节，在 `app/personal-coach-diagnosis.cjs` 定义版本化规则，使用 T-004 的可比回合证据，在 `app/personal-coach-assessment.cjs`、`app/personal-coach.js` 和 `app/personal-coach.css` 接入报告。专项验证放在 `scripts/test-personal-coach-diagnosis.cjs`。
 
 **验收标准**：
 
-1. 按协议版本开始、暂停、恢复并完成初测；中断不能产生伪完成。开局复核目录，实际条件与要求分开记录。
-2. 五项均有结果位置；只用已准入场景和有效指标展示成绩、单位、样本与可比趋势。定位和守点只报告对应命中率。
-3. 跟枪、预瞄和移动按目录明确标注待审或缺口，支持人工观察或待补状态；零枪、缺字段及低样本分开提示。
-4. 设置、协议或场景版本变化时说明原因并断开趋势；无有效证据不输出推断值。
+1. 每条诊断展示事实、对应回合、解释、置信度及依据、适用范围、替代解释与验证方法。
+2. 低样本或单次异常不形成确定性判断；习惯提示需满足可配置的重复样本与跨轮一致性要求。
+3. 只使用 T-001 已确认且模型支持的证据。不得由命中率推断急停、反应时或其他不可测动作。
+4. 验证阈值边界、低样本、数据缺失、不可比条件、重复异常和无触发情形。
 
 **验证命令**（项目根目录）：
 
 ```powershell
-node --test scripts/test-personal-coach-assessment.cjs
+node --test scripts/test-personal-coach-diagnosis.cjs
 npm --prefix app test
 ```
 
@@ -73,3 +73,4 @@ npm --prefix app test
 | T-001 | 审计训练数据能力并确认五项初测可测指标 | 2026-12-21 | Done，五项验收通过；[字段映射、验证命令与评审](docs/personal-coach-data-audit.zh-CN.md)。Web 工坊作为首版基准，分引擎、版本和条件比较。 |
 | T-002 | 定义教练数据模型和本地持久化边界 | 2026-12-21 | Done，[模型与验收记录](docs/personal-coach-model.zh-CN.md)；专项 6/6，全量 83/83（含专项）。 |
 | T-003 | 建立基准场景目录与质量标注 | 2026-12-21 | Done，[目录与评审](docs/personal-coach-scenes.zh-CN.md)。119 个场景通过构建检查，专项 7/7，全量 90/90。 |
+| T-004 | 实现五项基准初测和结果报告 | 2026-12-21 | Done，[协议与评审](docs/personal-coach-assessment.zh-CN.md)。专项 8/8，全量 98/98，119 个场景通过，隔离 Electron 模拟结算 8/8 轮。 |

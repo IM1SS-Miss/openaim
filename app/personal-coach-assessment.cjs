@@ -1,0 +1,145 @@
+// Pure transitions: renderer commits the returned document in one localStorage write.
+const model = require('./personal-coach-model.cjs');
+const { catalog, selectBaseline, matchesReview } = require('./personal-coach-scenes.cjs');
+const { isDeepStrictEqual: same } = require('node:util');
+const protocol = 1;
+const sequence = ['placement', 'duel'].flatMap(ability =>
+  ['warmup', 'scored', 'scored', 'scored'].map(phase => ({ ability, phase })));
+const check = (ok, message) => { if (!ok) throw new Error(message); };
+const text = value => typeof value === 'string' && value.trim().length > 0;
+
+function reason(data, r) {
+  const scene = data.scenes.find(s => s.id === r.sceneId);
+  if (!r.end) return '未完成';
+  if (r.shots === 0) return '未开枪';
+  if (model.accuracy(r).status !== 'observed') return '缺少命中或枪数';
+  if (!r.snapshot) return '测试条件缺失';
+  if (r.snapshot.weapon !== 'vandal') return '武器不同，请全程使用 Vandal';
+  if (!matchesReview(scene, r.snapshot)) return '场景版本、时长、目标或引擎变化';
+  if (!r.snapshot.stable || !r.eligible) return '设置变化、暂停计时或辅助开启';
+  return null;
+}
+function checkSequence(data, a, rows) {
+  check(rows.every((r, i) => r.end && r.source === 'web' && sequence[i]?.phase === r.phase &&
+    sequence[i].ability === data.scenes.find(s => s.id === r.sceneId)?.ability) &&
+    (a.state === 'completed' ? rows.length === sequence.length : rows.length < sequence.length),
+    '回合不完整或顺序异常，请重新初测');
+}
+
+function report(data, a) {
+  const rows = data.rounds.filter(r => r.assessmentId === a?.id);
+  const baseline = data.assessments.find(b => b.id === a?.baselineId);
+  const reference = baseline && report(data, baseline);
+  const items = catalog.map(entry => {
+    const list = rows.filter(r => data.scenes.find(s => s.id === r.sceneId)?.ability === entry.ability && r.phase === 'scored');
+    const runs = list.map(r => {
+      const issue = reason(data, r);
+      return { id: r.id, hits: r.hits, shots: r.shots, value: issue ? null : model.accuracy(r).value,
+        snapshot: r.snapshot, issue, end: r.end };
+    });
+    const valid = list.filter((_, i) => !runs[i].issue);
+    const first = valid[0];
+    let issue = null;
+    if (a && a.protocolVersion !== protocol) issue = '协议版本变化';
+    else if (list.some(r => r.snapshot && r.snapshot.weapon === entry.weapon && r.snapshot.durationSec === entry.durationSec &&
+      !matchesReview(data.scenes.find(s => s.id === r.sceneId), r.snapshot))) issue = '场景版本或目标变化';
+    else if (valid.some(r => r.sceneId !== first.sceneId || !same(first.snapshot, r.snapshot))) issue = '条件变化，分轮展示';
+    const values = issue ? [] : valid.map(r => model.accuracy(r).value).sort((x,y) => x-y);
+    const n = values.length;
+    const median = n ? (values[Math.floor(n/2)] + values[Math.floor((n-1)/2)]) / 2 : null;
+    let delta = null;
+    let initial = null;
+    if (baseline && a.state === 'completed' && !issue && n === 3) {
+      const prior = reference.items.find(x => x.ability === entry.ability);
+      const baseRun = prior.runs[0];
+      if (prior.issue || prior.valid !== 3) issue = prior.issue || '初测样本不足';
+      else if (!model.comparable(data, baseRun.id, first.id)) issue = '初测与复测条件不同';
+      else { initial = prior.median; delta = median - initial; }
+    }
+    return { ability: entry.ability, goal: entry.goal, limit: entry.limit, reviewed: entry.reviewed,
+      version: entry.version, conditions: entry.reviewed ? { weapon: entry.weapon, durationSec: entry.durationSec } : null,
+      runs, valid: n, median, initial, delta, issue, range: n ? [values[0], values.at(-1)] : null };
+  });
+  const last = rows.at(-1);
+  return { last: last && { phase: last.phase, issue: reason(data, last), hits: last.hits, shots: last.shots },
+    baselineDate: baseline?.startedAt, id: a?.id, state: a?.state ?? 'idle', version: a?.protocolVersion ?? protocol,
+    startedAt: a?.startedAt, baselineId: a?.baselineId, progress: rows.length, total: sequence.length,
+    next: sequence[rows.length] ?? null, items };
+}
+
+function transition(set, raw, action, now = Date.now()) {
+  const data = raw === null ? model.empty() : model.validate(JSON.parse(raw));
+  let a = data.assessments.at(-1);
+  const rows = () => data.rounds.filter(r => r.assessmentId === a.id);
+  if (a?.protocolVersion === protocol) checkSequence(data, a, rows());
+  const baseline = data.assessments.find(b => b.id === a?.baselineId);
+  if (baseline?.protocolVersion === protocol) {
+    checkSequence(data, baseline, data.rounds.filter(r => r.assessmentId === baseline.id));
+  }
+  const available = () => !a || ['completed','aborted'].includes(a.state);
+  let launch;
+  switch (action.type) {
+    case 'read': break;
+    case 'start': {
+      check(available(), '请先完成或结束当前评估');
+      const base = action.retest && data.assessments.find(x => x.id === (a?.baselineId ?? a?.id));
+      if (action.retest) check(base?.state === 'completed' && base.protocolVersion === protocol && base.startedAt < now, '初测版本不匹配，请重新初测');
+      a = { id: model.newId(), protocolVersion: protocol, startedAt: now, state: 'active', baselineId: base?.id ?? null };
+      data.assessments.push(a);
+      break;
+    }
+    case 'pause': case 'resume': case 'abort': {
+      check(!available() && a.id === action.id, '评估已改变，请重新打开');
+      if (action.type !== 'abort') check(a.state === (action.type === 'pause' ? 'active' : 'paused'), '评估状态已变化');
+      if (action.type === 'resume') check(a.protocolVersion === protocol, '协议已更新，请结束旧评估后重新初测');
+      a.state = { pause:'paused', resume:'active', abort:'aborted' }[action.type];
+      break;
+    }
+    case 'launch': case 'finish': {
+      check(a?.state === 'active' && a.id === action.id && a.protocolVersion === protocol, '评估已暂停或版本已变化');
+      const index = rows().length;
+      const step = sequence[index];
+      check(step && index === action.index, '回合已结算或顺序不符');
+      const base = a.baselineId && data.rounds.find(r => r.assessmentId === a.baselineId &&
+        data.scenes.some(s => s.id === r.sceneId && s.ability === step.ability));
+      const selected = selectBaseline(set, step.ability, a.baselineId ? 'retest' : 'initial', data.scenes.find(s => s.id === base?.sceneId));
+      check(selected.scene, '场景版本或审核状态变化，请重新初测');
+      const { scene, conditions } = selected;
+      const known = data.scenes.find(s => s.id === scene.id);
+      check(!known || same(known, scene), '本地场景版本不一致');
+      if (action.type === 'launch') {
+        launch = { token: model.newId(), scene, conditions, index, id: a.id, phase: step.phase };
+        break;
+      }
+      const e = action.result;
+      check(e && e.shareCode === scene.shareCode && e.sceneHash === scene.sceneHash && e.source === 'workshop' &&
+        e.engine === 'web' && e.watched === false && ['time','died','cleared'].includes(e.end) && text(e.id), '未收到对应的 Web 训练结算，请重练本轮');
+      const id = `coach-run:${e.id}`;
+      check(!data.rounds.some(r => r.id === id), '重复的回合结果');
+      const snap = e.snapshot ?? null;
+      const eligible = !!(e.eligible === true && snap?.stable && matchesReview(scene, snap));
+      if (!known) data.scenes.push(scene);
+      data.rounds.push({ id, source: 'web', createdAt: now, assessmentId: a.id, sceneId: scene.id,
+        shareCode: scene.shareCode, phase: step.phase, snapshot: snap, end: e.end, eligible,
+        hits: e.hits ?? null, shots: e.shots ?? null, reportedAccuracy: null });
+      if (rows().length === sequence.length) a.state = 'completed';
+      break;
+    }
+    default: throw new Error('未知评估操作');
+  }
+  return { raw: model.exportData(data), view: report(data, a), launch };
+}
+// A launch is intentionally ephemeral. Reloading or pausing drops it, not the last saved round.
+function createSession() {
+  let pending;
+  return (set, raw, action, now) => {
+    if (action.type === 'finish') {
+      check(pending && action.token === pending.token && action.id === pending.id &&
+        action.index === pending.index, '本轮已中断或已结算，请重新启动');
+    }
+    const output = transition(set, raw, action, now);
+    if (action.type !== 'read') pending = output.launch;
+    return output;
+  };
+}
+module.exports = { createSession };

@@ -89,7 +89,7 @@ const HIDE_CSS = `
 const UI_CSS = fs.readFileSync(path.join(__dirname, "ui.css"), "utf-8");
 // Esports broadcast look for the whole app (lobby, results, HUD, menus, studio).
 // match-lobby-v1: VALORANT Training as one screen (match-lobby.js / match-lobby.css).
-const THEME_CSS = ["theme-esports.css", "match-lobby.css", "playlist.css", "workshop-layout.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
+const THEME_CSS = ["theme-esports.css", "match-lobby.css", "personal-coach.css", "playlist.css", "workshop-layout.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
 const drillPlan = require("./drill-plan"); // drill-plan-v1: bot spots for the lobby's drill map
 const drill3d = require("./drill-3d"); // workshop-3d-v1: 3D card pictures in the Community Workshop
 const DRILL_3D_DIR = () => path.join(app.getPath("userData"), "drill-3d");
@@ -114,6 +114,8 @@ function downloads() {
   return downloadedDrills;
 }
 const downloadedList = () => [...downloads().values()].sort((a, b) => b.at - a.at);
+const coachBridge = require("./personal-coach-bridge.cjs");
+const COACH_JS = fs.readFileSync(path.join(__dirname, "personal-coach.js"), "utf-8");
 const MATCH_LOBBY_JS = fs.readFileSync(path.join(__dirname, "match-lobby.js"), "utf-8");
 // playlist-v1 (3 Dec 2026): Playlists in the lobby, drills played back to back (playlist.js / playlist.css).
 const PLAYLIST_JS = fs.readFileSync(path.join(__dirname, "playlist.js"), "utf-8");
@@ -297,6 +299,7 @@ const UI_SCRIPTS = [
   ["KEY LAYOUT", KEY_LAYOUT_JS],
   ["BUDDY COLLECTION", BUDDY_COLLECTION_JS],
   ["AIM RUSH BOTS", AIM_RUSH_BOTS_JS],
+  ["PERSONAL COACH", COACH_JS],
   ["MATCH LOBBY", MATCH_LOBBY_JS],
   ["NATIVE ROUND", NATIVE_ROUND_UI_JS],
   ["PLAYLIST", PLAYLIST_JS],
@@ -720,6 +723,25 @@ function drillChanges(code, scene) {
   if (t.trBots || t.trSpeed || t.trDist || t.trMove) out.push("tracking settings were changed");
   return out;
 }
+const coachSessions = new WeakMap();
+ipcMain.handle("aim:coach:assessment", (event, raw, action) => {
+  if (new URL(event.senderFrame.url).origin !== ORIGIN) throw new Error("仅支持本地大厅");
+  const sender = event.sender;
+  if (!coachSessions.has(sender)) coachSessions.set(sender, require("./personal-coach-assessment.cjs").createSession());
+  const checkDrill = code => {
+    if (!trainingSet.scenes[code] || drillChanges(code, trainingSet.scenes[code]).length ||
+        [reviewPreview, studio.recording(), ...studio.all(), ...downloadedList()].some(x => x?.item?.shareCode === code)) {
+      throw new Error("请还原场景难度、时长与规则，并检查同名本地副本");
+    }
+  };
+  if (action.type === "finish") {
+    checkDrill(action.result.shareCode);
+    action.result = coachBridge.resultFor(trainingSet, action.result, app.getVersion());
+  }
+  const output = coachSessions.get(sender)(trainingSet, raw, action);
+  if (output.launch) checkDrill(output.launch.scene.shareCode);
+  return output;
+});
 const DRILL_TWEAKS_FILE = path.join(app.getPath("userData"), "drill-tweaks.json");
 let drillTweakPicks = {};
 try { drillTweakPicks = JSON.parse(fs.readFileSync(DRILL_TWEAKS_FILE, "utf-8")) || {}; } catch {}
@@ -1266,7 +1288,7 @@ async function handle(req, res) {
     if (file) {
       const source = fs.readFileSync(file, "utf-8");
       if (!source.includes(SHOT_LOOP_FROM)) console.log("SHOT GRAPH: frame loop changed, graph gets no shots");
-      const body = Buffer.from(source.replace(SHOT_LOOP_FROM, SHOT_LOOP_TO), "utf-8");
+      const body = Buffer.from(coachBridge.adaptEngine(source).replace(SHOT_LOOP_FROM, SHOT_LOOP_TO), "utf-8");
       res.writeHead(200, { "Content-Type": "text/javascript", "Content-Length": body.length, "Cache-Control": "no-cache" });
       res.end(req.method === "HEAD" ? undefined : body);
       return;
@@ -1286,7 +1308,7 @@ async function handle(req, res) {
   const mod = safeJoin(MODS, requested, ""); // path-guard-v1
   if (mod && isFile(mod)) {
     const body = requested.endsWith(RUN_VIEW_FILE)
-      ? Buffer.from(markSceneTitles(fs.readFileSync(mod, "utf-8")), "utf-8")
+      ? Buffer.from(coachBridge.adaptView(markSceneTitles(fs.readFileSync(mod, "utf-8"))), "utf-8")
       : fs.readFileSync(mod);
     res.writeHead(200, {
       "Content-Type": MIME[path.extname(mod).toLowerCase()] || "application/octet-stream",
