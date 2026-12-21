@@ -25,6 +25,7 @@
 - [T-005 诊断规则与评审](docs/personal-coach-diagnosis.zh-CN.md)：证据门槛、置信度与验证方式。
 - [T-006 今日训练与复盘](docs/personal-coach-plan.zh-CN.md)：场景、时间预算、练习门槛与验证记录。
 - [T-007 周期复测与自评](docs/personal-coach-cycle.zh-CN.md)：周期检查、建议依据与自评边界。
+- [T-008 发布验收记录](docs/personal-coach-release.zh-CN.md)：自动化证据、数据操作和集中真人验证步骤。
 - `tasks.md`：项目唯一任务状态来源。
 - 代码按现有仓库结构放置；批准实现任务前由任务卡点明具体模块和文件。
 - 不为教练功能擅自引入新的顶级目录或基础设施。
@@ -58,6 +59,8 @@ npm --prefix app test
 ```
 
 另执行 PRD 端到端验收清单及集中真人验证。
+
+**进展（未通过发布门禁）**：已实现教练 JSON 导出、预览恢复、删除和损坏记录恢复入口。专项 4/4、全量 123/123、场景 119/119；隔离 Web Worker 打包版已检查大厅数据操作和熟悉轮加载时重载。真人射击、实际对局观察及 AC-1 的完整五项覆盖仍未验证，详见[验收记录](docs/personal-coach-release.zh-CN.md)。
 
 ## 6. 状态与评审门禁
 

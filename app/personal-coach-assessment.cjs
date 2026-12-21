@@ -162,10 +162,41 @@ function transition(set, raw, action, now = Date.now()) {
   withCycle(set, data, a, view, now);
   return { raw: model.exportData(data), view, launch };
 }
+// Validate the entire assessment history, not just the report that happens to be open.
+function inspectBackup(set, raw, now) {
+  try {
+    check(typeof raw === 'string' && raw.length > 0, 'empty');
+    const data = model.validate(JSON.parse(raw));
+    for (const a of data.assessments) {
+      if (a.protocolVersion === protocol) checkSequence(data, a, data.rounds.filter(r => r.assessmentId === a.id));
+      if (a.state === 'active' || a.state === 'paused') check(a === data.assessments.at(-1), 'unfinished');
+    }
+    const output = transition(set, raw, { type: 'read' }, now);
+    for (const p of data.plans) {
+      if (p.version !== 2 || plan.summary(data, p).closed) continue;
+      const diagnosis = data.diagnoses.find(d => d.id === p.diagnosisId);
+      check(p === data.plans.at(-1) && output.view.state === 'completed' &&
+        data.rounds.some(r => r.assessmentId === output.view.id && diagnosis.roundIds.includes(r.id)), 'orphan plan');
+    }
+    output.counts = { assessments: data.assessments.length, rounds: data.rounds.length,
+      plans: data.plans.length, reports: data.matchReports?.length ?? 0 };
+    return output;
+  } catch {
+    throw new Error('教练备份损坏、版本不支持或记录不完整，请换用其他备份');
+  }
+}
+
 // A launch is intentionally ephemeral. Reloading or pausing drops it, not the last saved round.
 function createSession() {
   let pending;
   return (set, raw, action, now) => {
+    if (action.type === 'preview') return { counts: inspectBackup(set, action.backup, now).counts };
+    if (action.type === 'restore' || action.type === 'clear') {
+      const output = action.type === 'restore' ? inspectBackup(set, action.backup, now) :
+        transition(set, null, { type: 'read' }, now);
+      pending = undefined;
+      return output;
+    }
     if (action.type === 'finish') {
       check(pending && action.token === pending.token && action.id === pending.id &&
         action.index === pending.index && action.planId === pending.planId, '本轮已中断或已结算，请重新启动');
@@ -175,4 +206,4 @@ function createSession() {
     return output;
   };
 }
-module.exports = { createSession };
+module.exports = { createSession, inspectBackup };

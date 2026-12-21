@@ -724,6 +724,22 @@ function drillChanges(code, scene) {
   return out;
 }
 const coachSessions = new WeakMap();
+ipcMain.handle("aim:coach:export", async (event, raw) => {
+  if (new URL(event.senderFrame.url).origin !== ORIGIN) throw new Error("仅支持本地大厅");
+  const backup = require("./personal-coach-assessment.cjs").inspectBackup(trainingSet, raw);
+  const { canceled, filePath } = await dialog.showSaveDialog(BrowserWindow.fromWebContents(event.sender), {
+    title: "导出教练记录", defaultPath: `openVaim-coach-${Date.now()}.json`,
+    filters: [{ name: "教练记录", extensions: ["json"] }],
+  });
+  if (canceled || !filePath) return false;
+  if (path.extname(filePath).toLowerCase() !== ".json") throw new Error("请使用 .json 文件名");
+  try {
+    await fs.promises.writeFile(filePath, backup.raw, { flag: "wx" });
+  } catch (error) {
+    throw new Error(error.code === "EEXIST" ? "文件已存在，请使用新文件名" : "导出失败，请检查目录权限和可用空间");
+  }
+  return true;
+});
 ipcMain.handle("aim:coach:assessment", (event, raw, action) => {
   if (new URL(event.senderFrame.url).origin !== ORIGIN) throw new Error("仅支持本地大厅");
   const sender = event.sender;
@@ -1452,6 +1468,7 @@ function createWindow(url) {
     }
   });
 
+  win.webContents.on("did-navigate", () => coachSessions.delete(win.webContents));
   win.loadURL(url);
   return win;
 }

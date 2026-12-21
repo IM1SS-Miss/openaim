@@ -38,6 +38,61 @@
   }
   window.__aimCoach = { entry: () => button('个人教练', () => open(), 'coach-entry') };
 
+  function dataPanel(recovery = false) {
+    const box = node('details', null, 'coach-data');
+    box.open = recovery;
+    const controls = node('div', null, 'plan-actions');
+    const status = node('div', '', 'warning');
+    status.setAttribute('role', 'status');
+    box.append(node('summary', '本机数据 · 导出、恢复与删除'),
+      node('p', '评估、回合设置、诊断、计划和对局自评仅保存在本机，保留至删除或覆盖。导出为明文 JSON。'),
+      node('p', '删除不影响工坊历史、回放、已导出文件或整机备份。恢复旧备份可能带回这些教练记录。'),
+      controls, status);
+    const fail = err => { status.textContent = err.message.split('Error: ').at(-1); };
+    const picker = node('input');
+    picker.type = 'file';
+    picker.accept = '.json,application/json';
+    picker.hidden = true;
+    box.append(picker);
+    function confirmChange(type, raw, text, backup) {
+      const confirm = button(type === 'clear' ? '确认删除教练记录' : '确认覆盖恢复', () => {
+        if (box.isConnected) run(type, { backup }, type === 'clear' ? '已删除本机教练记录。' : '已恢复教练记录。', raw);
+      });
+      status.replaceChildren(node('p', text), button('取消', () => status.replaceChildren()), confirm);
+      confirm.focus();
+    }
+    picker.onchange = async () => {
+      const file = picker.files[0];
+      picker.value = '';
+      if (!file || busy) return;
+      busy = true;
+      try {
+        const raw = localStorage.getItem(key);
+        if (file.size > 16 * 1024 * 1024) throw new Error('备份超过 16 MB，请选择教练单独导出的 JSON。');
+        const backup = (await file.text()).replace(/^\uFEFF/, '');
+        const { counts: c } = await window.__aimDesktop.coachAssessment(null, { type: 'preview', backup });
+        confirmChange('restore', raw, `${file.name}：${c.assessments} 次评估、${c.rounds} 轮、${c.plans} 份计划、${c.reports} 条自评。恢复将覆盖本机教练记录，不合并。`, backup);
+      } catch (err) { fail(err); } finally { busy = false; }
+    };
+    controls.append(button('导出 JSON', async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) throw new Error('暂无可导出的记录。');
+        status.textContent = await window.__aimDesktop.coachExport(raw) ? '备份已导出。' : '已取消导出。';
+      } catch (err) { fail(err); } finally { busy = false; }
+    }), button('选择备份恢复', () => {
+      status.replaceChildren();
+      picker.click();
+    }), button('删除本机记录', () => {
+      const raw = localStorage.getItem(key);
+      if (raw === null) { status.textContent = '暂无可删除的记录。'; return; }
+      confirmChange('clear', raw, '本机全部教练记录将被删除，无法撤销。建议先导出。');
+    }));
+    return box;
+  }
+
   function diagnosisPanel(d, map) {
     const box = node('div', null, 'coach-finding');
     if (d.message) {
@@ -246,12 +301,12 @@
     const plan = complete ? planPanel(view.recommendation, view.plan) : null;
     if (view.plan && !view.plan.closed) actions.replaceChildren(node('span', '完成或跳过剩余练习后可复测。'));
     const review = view.cycle && (!view.plan || view.plan.closed) ? view.cycle : null;
-    panel.replaceChildren(head, banner, track, info, notice, ...(review ? [cyclePanel(review)] : []),
+    panel.replaceChildren(head, banner, track, info, notice, dataPanel(), ...(review ? [cyclePanel(review)] : []),
       ...(plan ? [plan] : []), ...(review ? [matchPanel(review)] : []), grid, gaps, actions);
     panel.querySelector('.primary')?.focus({ preventScroll: true });
   }
 
-  async function run(type, extra = {}, message = '') {
+  async function run(type, extra = {}, message = '', expected) {
     if (busy) return;
     busy = true;
     try {
@@ -259,16 +314,21 @@
         throw new Error('请先结束训练列表并返回大厅');
       }
       const raw = localStorage.getItem(key);
+      if (expected !== undefined && raw !== expected) throw new Error('本地记录已变化，请重新打开');
       const data = await window.__aimDesktop.coachAssessment(raw, { type, id: view?.id, index: view?.progress, ...extra });
       if (raw !== localStorage.getItem(key)) throw new Error('本地记录已变化，请重新打开');
-      if (type !== 'read' && (type !== 'launch' || extra.planId)) localStorage.setItem(key, data.raw);
+      if (type === 'clear') localStorage.removeItem(key);
+      else if (type !== 'read' && (type !== 'launch' || extra.planId)) localStorage.setItem(key, data.raw);
       view = data.view;
       notice.textContent = type === 'match' ? '对局自评已保存，仅在本机可见。' : message;
       if (data.launch) launch(data.launch);
       else if (panel.open) render();
       return '';
     } catch (err) {
-      const error = `未保存本次操作：${err.message.split('Error: ').at(-1)}`;
+      const error = type === 'read' ? '无法读取教练记录，原记录已保留。可选择有效备份恢复。' :
+        err.name === 'QuotaExceededError' ? '本地空间不足，原记录已保留。请先导出备份。' :
+          `未保存本次操作：${err.message.split('Error: ').at(-1)}`;
+      if (type === 'read') panel.replaceChildren(button('返回大厅', close), notice, dataPanel(true));
       notice.textContent = error;
       notice.scrollIntoView({ block: 'nearest' });
       return error;
