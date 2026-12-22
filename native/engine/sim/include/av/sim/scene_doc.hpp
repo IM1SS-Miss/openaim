@@ -57,7 +57,7 @@ struct SceneRange {
 
 enum class BlockShape { box, plane, ramp, cylinder, hollow, opening, arch, stairs };
 enum class BodyShape { humanoid, sphere };
-enum class SpawnerKind { fixed, area };
+enum class SpawnerKind { fixed, area, grid, slots };
 enum class BehaviorKind { replay, strafe, jump, path, cross, shooter, respawn, sway, decay };
 enum class DrillType { aim, hold, flash, moment, basic };
 

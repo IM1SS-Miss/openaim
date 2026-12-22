@@ -327,6 +327,7 @@ struct Bot {
     bool snap = false;
     bool face = false;
     bool relocate = false;
+    int slotIndex = -1;
     bool facing = false;
     bool moving = false;
     bool combatHold = false;
@@ -510,6 +511,7 @@ struct Spawner {
     SpawnGate gate;
     double nextAt;
     double lastShow = -1;
+    int slotCursor = 0;
 };
 
 struct DispatchRoute {

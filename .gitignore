@@ -46,3 +46,6 @@ Desktop.ini
 /skin-update-report.json
 /.skin-updates/
 /.skin-feed-dev/
+
+# Local runtime captures, browser state, caches, and performance output
+/test-data/

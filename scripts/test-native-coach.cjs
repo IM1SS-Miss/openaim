@@ -57,6 +57,51 @@ function finish(p, plan, hits) {
   return p.act('finish', { ...options, token: l.token, result });
 }
 
+test('native first shots reach coach reports and survive backup, incomplete samples are excluded', () => {
+  const p = player();
+  p.act('start');
+  let view;
+  for (let i = 0; i < 8; i++) {
+    const l = p.act('launch', { engine: 'native' });
+    const input = evidence(l);
+    const { run, message, ready } = recording(input.shareCode);
+    run.inputs = Array.from({length: 40}, (_, n) => [0,0,0,n % 4 === 0 ? 1 : 0,0]);
+    run.result.ticks = 40;
+    message.shotVersion = 1;
+    message.shootingErrors = Array.from({length: 10}, (_, n) => ({
+      tick: n * 4 + 2, speed: n < 4 ? 1 : 0, first: n < 4, hit: n >= 7,
+      movement: 0, firing: .25, ...(n >= 7 ? { part: 'body', target: 1, born: 1 } : {}),
+    }));
+    const summary = summarizeNative(run, message, ready, input.shareCode);
+    summary.evidence.nativeBuild = 'native-sample-test';
+    const result = resultFor(set, { ...input, ...summary, engine: 'native' }, '1.6.2');
+    assert.deepEqual(result.first, { version: 1, total: 4, moving: 4, hits: 0, movingHits: 0 });
+    view = p.act('finish', { token: l.token, result });
+    message.shootingErrors.pop();
+    assert.equal(summarizeNative(run, message, ready, input.shareCode).evidence.first, undefined);
+  }
+  assert.ok(view.items[0].firstReview.suggestion);
+  assert.equal(player(JSON.stringify(p.saved())).act('read').items[0].runs[0].first.moving, 4);
+});
+
+test('host capability routes native grid and jittered slots without rewriting the scene', async () => {
+  const { nativeScene, webResult } = await import('../app/site/local/native-game-bridge.mjs');
+  for (const kind of ['grid','jitter']) {
+    const doc = require('../scenarios/native-' + kind + '-targets.json').scene.doc;
+    assert.equal(nativeScene(doc, { type: 'ball' }, true), doc);
+    if (kind === 'jitter') assert.equal(nativeScene(doc, {}, false), null);
+  }
+  const { summarize } = require('../app/round-evidence.js');
+  const record = { id: 'a', shareCode: 'b' };
+  const row = { tick: 26, movement: 1, firing: .25, first: true, hit: true, part: 'legs', speed: 3.368, target: 4, born: 1 };
+  const msg = { shots: 1, hits: 1, shotVersion: 1, shootingErrors: [row] };
+  const d = summarize(record, webResult(msg));
+  assert.equal(d.rows[0].part, 'legs');
+  assert.equal(d.rows[0].speed, 3.368);
+  assert.equal(d.movement.rolling, 1);
+  assert.equal(summarize(record, webResult({ ...msg, hits: 0 })).detailed, false);
+});
+
 test('native assessment, practice, restore and retest retain engine identity and isolate Web results', () => {
   const p = player();
   p.act('start');

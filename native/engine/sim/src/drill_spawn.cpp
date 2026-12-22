@@ -119,14 +119,58 @@ bool gate_open(SpawnGate& gate, std::span<const Bot> bots, std::string_view id,
 }
 
 // port: app/site/next/js/BiMsX6Xn.js (beautified 6992-7011, 47656-47666, 47761-47790) @f74986c
-Vec3 spawn_position(Spawner& spawner, const Frame& frame)
+int choose_slot(Spawner& spawner, const std::vector<Bot>& bots, const Bot* self)
+{
+    const auto& node = *spawner.node;
+    if (node.kind == SpawnerKind::slots) {
+        if (self && self->slotIndex >= 0) return self->slotIndex;
+        const int next = spawner.slotCursor;
+        spawner.slotCursor = (next + 1) % static_cast<int>(node.slotCount.value_or(6));
+        return next;
+    }
+    if (node.kind != SpawnerKind::grid) return -1;
+    const int count = static_cast<int>(node.columns.value_or(5) * node.rows.value_or(3));
+    const bool latched = is_latched(*spawner.actor);
+    std::vector<unsigned char> used(count);
+    for (const auto& b : bots) {
+        if (&b == self || b.view.spawnerId != node.id || b.slotIndex < 0 || b.slotIndex >= count) continue;
+        auto& value = used[b.slotIndex];
+        if (b.view.alive || latched) value = 2;
+        else if (!value) value = 1;
+    }
+    std::vector<int> preferred, free;
+    for (int i = 0; i < count; ++i) {
+        if (used[i] == 2) continue;
+        free.push_back(i);
+        if (!used[i] && (!self || self->slotIndex != i)) preferred.push_back(i);
+    }
+    const auto& candidates = preferred.empty() ? free : preferred;
+    if (candidates.empty()) return self ? self->slotIndex : -1;
+    return candidates[spawner.rng.index(candidates.size())];
+}
+
+Vec3 spawn_position(Spawner& spawner, const Frame& frame, int slot)
 {
     const auto& node = *spawner.node;
     Vec3 position = point(node.position);
-    if (node.kind == SpawnerKind::area) {
-        const Vec3 offset{spawner.rng.range({-0.5, 0.5}) * node.size.x,
+    if (node.kind != SpawnerKind::fixed) {
+        Vec3 offset{};
+        if (node.kind == SpawnerKind::grid) {
+            const int columns = static_cast<int>(node.columns.value_or(5));
+            const int rows = static_cast<int>(node.rows.value_or(3));
+            offset.x = -node.size.x / 2 + (slot % columns) * node.size.x / std::max(1, columns - 1);
+            offset.y = -node.size.y / 2 + (slot / columns) * node.size.y / std::max(1, rows - 1);
+        } else if (node.kind == SpawnerKind::slots) {
+            const auto count = node.slotCount.value_or(6);
+            const double fraction = count == 1 ? 0 : static_cast<double>(slot) / (count - 1) - .5;
+            offset.x = fraction * node.size.x + spawner.rng.range({-1, 1}) * node.size.x * .02;
+            offset.y = spawner.rng.range({-.5, .5}) * node.size.y;
+            offset.z = spawner.rng.range({-.5, .5}) * node.size.z;
+        } else {
+            offset = Vec3{spawner.rng.range({-0.5, 0.5}) * node.size.x,
                           spawner.rng.range({-0.5, 0.5}) * node.size.y,
                           spawner.rng.range({-0.5, 0.5}) * node.size.z};
+        }
         const double yaw = node.rotationY.value_or(0);
         const double sine = std::sin(yaw);
         const double cosine = std::cos(yaw);
@@ -166,7 +210,8 @@ void step_spawner(Spawner& spawner, std::vector<Bot>& bots, std::uint32_t& lastI
     };
     for (auto& bot : bots) {
         if (bot.view.spawnerId == node.id && bot.relocate && can_show()) {
-            bot.view.position = spawn_position(spawner, frame);
+            bot.slotIndex = choose_slot(spawner, bots, &bot);
+            bot.view.position = spawn_position(spawner, frame, bot.slotIndex);
             bot.view.home = bot.view.position;
             bot.relocate = false;
             bot.view.visible = bot.view.alive;
@@ -206,11 +251,14 @@ void step_spawner(Spawner& spawner, std::vector<Bot>& bots, std::uint32_t& lastI
     const auto capacity = node.maxAlive - count;
     const auto batch = node.pacing == "one" || node.minShowGap.value_or(0) > 0 ? 1 : capacity;
     for (std::int64_t index = 0; index < batch; ++index) {
-        const auto position = spawn_position(spawner, frame);
+        const auto slot = choose_slot(spawner, bots, nullptr);
+        if (node.kind == SpawnerKind::grid && slot < 0) break;
+        const auto position = spawn_position(spawner, frame, slot);
         auto bot = make_bot(*spawner.actor, node.id, ++lastId, position,
             node.rotationY.value_or(0),
             spawner.rng.fork(static_cast<std::uint32_t>(frame.tick * 1000 + index)), frame);
         bot.face = node.faceTarget.value_or(false);
+        bot.slotIndex = slot;
         bot.snap = node.groundSnap.value_or(false);
         initialize(bot, frame);
         events.push_back({bot.view.id, bot.view.templateId, bot.view.position});

@@ -612,22 +612,6 @@
         0.9
        ],
        "mode": "never"
-      },
-      {
-       "kind": "shooter",
-       "difficulty": "hard",
-       "reaction": [
-        0.2,
-        0.4
-       ],
-       "cadence": "weapon",
-       "aimErrorDeg": 4,
-       "maxRangeM": 60,
-       "engage": "stop",
-       "resumeDelay": [
-        0.4,
-        0.8
-       ]
       }
      ]
     }

@@ -128,7 +128,6 @@ function resultFor(set, input, build) {
     resolution: settings.resolution, crosshair: settings.crosshair, settingsVersion: `${result.engine}-v1:${settings.display}`,
     stable: settings.stable === true,
   } : null;
-  if (native) return { ...result, snapshot, motion: null, first: null };
   const motion = shotMotion(evidence.motion ?? {}, result.shots, result.hits);
   const f = evidence.first;
   let first = null;

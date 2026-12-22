@@ -58,7 +58,7 @@ export function webResult(m, doc) {
     native: true,
     nativeShots: m.watch ? undefined : {
       samples: m.shootingErrors, scoring: doc?.rules?.scoring, noFire: doc?.rules?.trackNoFire === true,
-      aided: !!m.unranked, ticks: m.replay?.shots,
+      aided: !!m.unranked, ticks: m.replay?.shots, version: m.shotVersion,
     },
   };
 }
@@ -128,11 +128,19 @@ function gridDispatcher(s, actor) {
 }
 // The page exposes a flattened brief. Target Workshop also marks generated
 // arenas on the environment, including when opened from a playlist.
-export function nativeScene(doc, brief) {
+export function nativeScene(doc, brief, gridSlots = false) {
   if (!doc || !Array.isArray(doc.spawners) || !Array.isArray(doc.actors)) return null;
   const special = doc.spawners.filter(s => !s || !NATIVE_SPAWNERS.has(s.kind ?? "fixed"));
   let prepared = doc;
-  if (special.length) {
+  if (special.length && gridSlots) {
+    for (const s of special) {
+      if (!s || !["grid", "slots"].includes(s.kind) || s.minAngularGap || s.minAngularGapFromPrevious) return null;
+      const w = s.kind === "grid" ? s.columns ?? 5 : s.slotCount ?? 6;
+      const h = s.kind === "grid" ? s.rows ?? 3 : 1;
+      if (![w, h, s.maxAlive].every(v => Number.isSafeInteger(v) && v > 0) ||
+          w * h > 4096 || s.maxAlive > w * h) return null;
+    }
+  } else if (special.length) {
     if (special.length !== 1 || doc.spawners.length !== 1 || special[0]?.kind !== "grid" ||
         doc.dispatchers?.length || doc.waves || doc.rules?.spawnerPick || doc.environment?.map) return null;
     const s = special[0], route = gridDispatcher(s, doc.actors.find(a => a?.id === s.actorTemplateId));
@@ -152,8 +160,8 @@ export function nativeScene(doc, brief) {
     (doc.spawners.length > 0 || points) &&
     doc.spawners.every(s => s && doc.actors.some(a => a.id === s.actorTemplateId)) ? prepared : null;
 }
-export function nativeSceneSupported(doc, brief) {
-  return !!nativeScene(doc, brief);
+export function nativeSceneSupported(doc, brief, gridSlots = false) {
+  return !!nativeScene(doc, brief, gridSlots);
 }
 
 export function createNativeGame(host, settings, callbacks, options, webFactory) {
@@ -415,7 +423,7 @@ export function createNativeGame(host, settings, callbacks, options, webFactory)
     }
   });
 
-  async function prepareNative(report = () => {}, signal) {
+  async function prepareNative(report = () => {}, signal, gridSlots = false) {
     if (!doc) throw new Error("No scene loaded");
     while (inflight) { try { await inflight; } catch {} }
     // restart-inplace-v1: the page's restart (OkAdunfX Gr -> prepareScenario) for the same drill right
@@ -466,7 +474,7 @@ export function createNativeGame(host, settings, callbacks, options, webFactory)
         brief = { ...brief, coachToken };
         delete storage["al-workshop-loadout-v1"];
       }
-      const preparedDoc = nativeScene(doc, brief);
+      const preparedDoc = nativeScene(doc, brief, gridSlots);
       if (!preparedDoc) throw new Error("Unsupported native drill");
       const r = await api.load(roundDoc(preparedDoc), brief, storage);
       if (!r || !r.ok) throw new Error(r?.msg || "native load failed");
@@ -475,10 +483,13 @@ export function createNativeGame(host, settings, callbacks, options, webFactory)
   }
 
   async function prepare(report, signal) {
-    if (!web && !nativeSceneSupported(doc, globalThis.__aimSceneBrief?.())) toWeb("unsupported target or spawner");
+    const needsSlots = !web && doc?.spawners?.some(s => s?.kind === "grid" || s?.kind === "slots");
+    const gridSlots = needsSlots && (await api.warm?.())?.gridSlots === true;
+    if (disposed || signal?.aborted) throw new DOMException("Preparation cancelled", "AbortError");
+    if (!web && !nativeSceneSupported(doc, globalThis.__aimSceneBrief?.(), gridSlots)) toWeb("unsupported target or spawner");
     if (web) return web.engine.prepareScenario(report, signal);
     try {
-      await prepareNative(report, signal);
+      await prepareNative(report, signal, gridSlots);
       prepared = true;
     } catch (err) {
       if (err?.name === "AbortError") throw err;

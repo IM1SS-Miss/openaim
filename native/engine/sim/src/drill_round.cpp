@@ -196,6 +196,7 @@ struct DrillRound::State {
     std::vector<PresentedTarget> presented;
     std::int64_t presentedTick = -1;
     std::int64_t tick = 0, lastKill = -1, lastHurt = -1;
+    bool movingInput = false, firstPending = false;
     std::uint32_t equipCount = 0;
     std::uint32_t lastId = 0;
     std::size_t misses = 0, expired = 0;
@@ -1608,6 +1609,10 @@ struct DrillRound::State {
         ++result.shots;
         result.shootingErrors.push_back(DrillResult::ErrorSample::from_shot(
             static_cast<std::uint64_t>(tick), shot));
+        auto& sample = result.shootingErrors.back();
+        sample.speed = std::hypot(player.velocity.x, player.velocity.z);
+        sample.first = firstPending;
+        firstPending = false;
         resolved = resolve_weapon_shot(projectiles, weapons, *weapon, shot, targets);
         const bool invincible = drill.doc.rules.extras.value("targetsInvincible", false);
         for (const auto& pellet : resolved.pellets) {
@@ -1681,6 +1686,19 @@ struct DrillRound::State {
         }
         if (!hits.empty()) {
             ++result.hits;
+            // One row per trigger shot, even for pellets or penetration.
+            // Only report impacts accepted by the drill's scoring rules.
+            const auto& impact = hits.front();
+            sample.hit = true;
+            sample.zone = impact.zone;
+            sample.target = impact.id;
+            const auto victim = std::ranges::find_if(actors, [&](const Bot& b) {
+                return b.view.id == impact.id;
+            });
+            if (victim != actors.end()) {
+                sample.born = victim->view.bornTick;
+                sample.sphere = victim->view.body->shape == BodyShape::sphere;
+            }
             const ShotImpact* primary = resolved.primary < resolved.pellets.size()
                 && resolved.pellets[resolved.primary].first
                 ? &*resolved.pellets[resolved.primary].first : nullptr;
@@ -3810,6 +3828,10 @@ struct DrillRound::State {
                 }
             }
         }
+        // A reversal has no neutral tick. Renewed input cancels a pending shot.
+        const bool neutralInput = input.movement.forward == 0 && input.movement.strafe == 0;
+        firstPending = movable && neutralInput && (firstPending || movingInput);
+        movingInput = movable && !neutralInput && (player.velocity.x != 0 || player.velocity.z != 0);
         if (shot) {
             if (ability.bladestormActive) {
                 // jett-ult-v1: port CnrSARj_.js YD (bsLastThrow, bsLastBurst).

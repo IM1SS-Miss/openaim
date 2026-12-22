@@ -12,6 +12,7 @@ const { spawn } = require("child_process");
 // installed-layout-v1 (17 Dec 2026): an installed game carries the engine in resources/native (exe, DLLs,
 // data/, assets-local/); the web files it reads are resources/site + resources/base (AIMVAL_UPSTREAM).
 const PACKAGED = require("electron").app.isPackaged;
+const TRUE_STRETCH = !PACKAGED && process.env.AIM_TRUE_STRETCH === "2090x1440";
 const NATIVE_ROOT = PACKAGED ? path.join(process.resourcesPath, "native") : path.resolve(__dirname, process.env.AIM_NATIVE_ROOT || "../../native-push");
 const EXE = process.env.AIM_NATIVE_EXE || path.join(NATIVE_ROOT, PACKAGED ? "aimval-engine.exe" : "build/release/apps/client/aimval-engine.exe");
 const UPSTREAM = (PACKAGED ? process.resourcesPath : path.resolve(__dirname, "..")).replace(/\\/g, "/");
@@ -94,7 +95,7 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
         delete m.frame;
       }
     }
-    if (m.type === "hello") engine.helloDone();
+    if (m.type === "hello") engine.helloDone({ gridSlots: m.gridSlots === true });
     if (m.type === "result" || (m.type === "error" && m.for === "load")) inRound = false;
     if (m.type === "result") {
       if (m.runFile) keepRun(m.runFile);
@@ -213,10 +214,18 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
   const NATIVE_TYPES = new Set(["aim", "hold", "flash", "moment", "basic"]);
   // Same list as native engine/sim/src/scene_doc.cpp kMapIds (game-internal map ids).
   const MAPS = new Set(["ascent", "bonsai", "triad", "plummet", "jam", "infinity", "rook", "duality", "juliett", "pitt", "port", "aimrush1", "aimrush2", "fastreflex", "canyon"]);
+  let stretchRound = false;
   function settingsOf(storage) {
     const settings = {};
     for (const [k, v] of Object.entries(storage || {})) {
       if (typeof v === "string" && v.length <= BIG_VALUE) settings[k] = v;
+    }
+    if (stretchRound) {
+      const key = "al-display-settings-v1";
+      try {
+        const display = JSON.parse(settings[key] || "{}");
+        settings[key] = JSON.stringify({ ...display, resolution: "2090x1440", aspectMethod: "fill", screenScaling: "stretch" });
+      } catch { log("Invalid display settings, keeping original snapshot"); }
     }
     return settings;
   }
@@ -278,10 +287,15 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
     if (typeof item.docBytes !== "number") delete item.docBytes;
     const scene = { authorNickname: "", authorUid: "", blockCount: Array.isArray(doc.blocks) ? doc.blocks.length : 0, description: "", doc };
     lockedAgent = LOCK_AGENTS.has(doc.rules?.lockAgent) ? doc.rules.lockAgent : null;
+    // The original A/B launcher remains practice-only. The dedicated launcher
+    // also applies to assessments. No override is written back to localStorage.
+    const compare = !PACKAGED && process.env.AIM_COMPARE_RESOLUTION === "2090x1440";
+    stretchRound = (TRUE_STRETCH || (compare && !brief?.coachToken)) &&
+      !(pendingWatch && pendingWatch.code === code.toLowerCase() && Date.now() - pendingWatch.at < 120000);
     let settings = withLock(settingsOf(storage));
     // No `rank`: the doc already carries the picked (or the drill's own) enemy rank (rank-scene-v1).
     const msg = { type: "load", drill: { item, scene }, storage: settings };
-    coach.load(brief?.coachToken, code);
+    coach.load(brief?.coachToken, code, stretchRound);
     // run-replay-v1: a Watch started for this drill plays the downloaded run, as the agent it was played with.
     watching = null;
     if (pendingWatch && pendingWatch.code === code.toLowerCase() && Date.now() - pendingWatch.at < 120000) {
@@ -296,10 +310,10 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
     return { ok: true };
   }
 
-  ipcMain.handle("aim:native:state", () => ({ available: available(), running: !!engine }));
+  ipcMain.handle("aim:native:state", () => ({ available: available(), running: !!engine, trueStretch: TRUE_STRETCH }));
   ipcMain.handle("aim:native:warm", async () => {
     if (!available()) return { ok: false };
-    try { await ensure(); return { ok: true }; } catch (err) { return { ok: false, msg: err.message }; }
+    try { return { ok: true, ...await ensure() }; } catch (err) { return { ok: false, msg: err.message }; }
   });
   ipcMain.handle("aim:native:load", async (event, doc, brief, storage) => {
     if (event.sender !== getWindow()?.webContents) return { ok: false, msg: "not the game window" };

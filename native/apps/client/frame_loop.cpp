@@ -1655,8 +1655,17 @@ nlohmann::json run(const Options& options, const Settings& settings,
             // The host owns History and the results screen; nothing is saved here.
             auto shots = nlohmann::json::array();
             for (const auto& sample : result.shootingErrors) {
-                shots.push_back({{"tick", sample.tick}, {"movement", sample.movement},
-                                 {"firing", sample.firing}});
+                nlohmann::json row{{"tick", sample.tick}, {"movement", sample.movement},
+                    {"firing", sample.firing}, {"speed", sample.speed},
+                    {"first", sample.first}, {"hit", sample.hit}};
+                if (sample.hit) {
+                    row["target"] = sample.target;
+                    row["born"] = sample.born;
+                    row["part"] = sample.sphere ? "sphere" :
+                        sample.zone == av::sim::HitZone::head ? "head" :
+                        sample.zone == av::sim::HitZone::legs ? "legs" : "body";
+                }
+                shots.push_back(std::move(row));
             }
             auto kills = nlohmann::json::array();
             for (const auto& kill : result.killLog) {
@@ -1671,7 +1680,7 @@ nlohmann::json run(const Options& options, const Settings& settings,
                 {"playerDied", result.playerDied}, {"endReason", result.endReason},
                 {"damageTaken", result.damageTaken}, {"rank", result.rank},
                 {"unranked", drill && drill->used_unranked_aids()},
-                {"killLog", std::move(kills)}, {"shootingErrors", std::move(shots)}};
+                {"killLog", std::move(kills)}, {"shotVersion", 1}, {"shootingErrors", std::move(shots)}};
             // Raw counters the web results screen reads (OkAdunfX up(): humanoid hits, enemy shots, flashes).
             body["humanoidHits"] = result.humanoidHits;
             body["enemyShotsFaced"] = result.enemyShotsFaced;
@@ -2430,7 +2439,7 @@ nlohmann::json run(const Options& options, const Settings& settings,
             }
             }
     };
-    if (host) host->send("hello", {{"protocol", 1}});
+    if (host) host->send("hello", {{"protocol", 1}, {"gridSlots", true}, {"shotVersion", 1}});
     // menu-gun-preload-v1: the first round after launch spent ~5 s reading the equipped gun packs
     // (Vandal 1.7 s + other slots 3.7 s, native-round.log). Read the equipped Vandal and Classic
     // in the background while the player is still in the menus; the round load takes them from
@@ -4106,6 +4115,21 @@ nlohmann::json run(const Options& options, const Settings& settings,
             if (audio) audio->mixer.stop();
             menus->set_screen(Screen::pause);
             host_phase = HostPhase::ready;
+            const auto& active = menus->settings();
+            const auto client = renderer.client_size();
+            const double aspect = client.cx > 0 && client.cy > 0
+                ? double(client.cx) / client.cy : screen_aspect_16_9;
+            const auto layout = screen_layout(aspect, active.resolution_width && active.resolution_height
+                ? double(active.resolution_width) / active.resolution_height : aspect,
+                active.aspect_method, active.screen_scaling);
+            host_ready_payload["inputProfile"] = {
+                {"sensitivity", active.sensitivity}, {"degreesPerCount", settings.yaw_per_count * active.sensitivity},
+                {"ads", active.ads}, {"scope", active.scope}, {"smoothAim", active.smooth_aim},
+                {"rawBuffer", active.raw_input_buffer}, {"client", {client.cx, client.cy}},
+                {"requested", {active.resolution_width, active.resolution_height}},
+                {"aspectMethod", active.aspect_method}, {"scaling", active.screen_scaling},
+                {"cameraAspect", layout.camera_aspect}, {"fpsCap", active.cap},
+                {"threaded", options.threaded}, {"reflexSetting", active.reflex}};
             host->send("ready", std::exchange(host_ready_payload, nlohmann::json{}));
         }
         ++id;

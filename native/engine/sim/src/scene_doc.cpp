@@ -285,9 +285,9 @@ SpawnerKind parse_spawner_kind(
     if (text == "area") {
         return SpawnerKind::area;
     }
-    fail(drill, path,
-        "spawner kind \"" + std::string(text)
-            + "\" is not ported (AimVal reads fixed and area)");
+    if (text == "grid") return SpawnerKind::grid;
+    if (text == "slots") return SpawnerKind::slots;
+    fail(drill, path, "unknown spawner kind: " + std::string(text));
 }
 
 BehaviorKind parse_behavior_kind(
@@ -624,6 +624,13 @@ SceneSpawner parse_spawner(const json& value, std::string_view drill, const std:
     }
     if (const auto* rows = optional_member(object, "rows")) {
         spawner.rows = require_integer(*rows, drill, path + ".rows");
+    }
+    if (spawner.kind == SpawnerKind::grid || spawner.kind == SpawnerKind::slots) {
+        const bool grid = spawner.kind == SpawnerKind::grid;
+        const auto width = grid ? spawner.columns.value_or(5) : spawner.slotCount.value_or(6);
+        const auto height = grid ? spawner.rows.value_or(3) : 1;
+        if (width < 1 || height < 1 || width > 4096 / height || spawner.maxAlive > width * height)
+            fail(drill, path, "invalid grid/slot capacity (1 to 4096 positions, at least maxAlive)");
     }
     if (const auto* minShowGap = optional_member(object, "minShowGap")) {
         spawner.minShowGap = require_number(*minShowGap, drill, path + ".minShowGap");
@@ -1403,6 +1410,8 @@ std::string_view to_string(BodyShape shape)
 
 std::string_view to_string(SpawnerKind kind)
 {
+    if (kind == SpawnerKind::grid) return "grid";
+    if (kind == SpawnerKind::slots) return "slots";
     return kind == SpawnerKind::area ? "area" : "fixed";
 }
 

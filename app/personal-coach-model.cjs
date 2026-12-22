@@ -82,7 +82,8 @@ function validate(data) {
       hits: nullable(count), shots: nullable(count), reportedAccuracy: nullable(x => Number.isFinite(x) && x >= 0 && x <= 100),
       ...(Object.hasOwn(r, 'first') ? { first: f => {
         fields(f, { version: oneOf(1), total: count, moving: count, hits: count, movingHits: count });
-        return r.source === 'web' && ['scored', 'practice'].includes(r.phase) && r.end && r.eligible === true &&
+        return (r.source === 'web' || (r.source === 'native' && r.snapshot?.rulesVersion.startsWith('native-v1:'))) &&
+          ['scored', 'practice'].includes(r.phase) && r.end && r.eligible === true &&
           r.snapshot?.stable && positive(r.shots) && count(r.hits) && f.total <= r.shots &&
           f.hits <= r.hits && f.total - f.hits <= r.shots - r.hits &&
           f.moving <= f.total && f.movingHits <= f.moving && f.movingHits <= f.hits &&

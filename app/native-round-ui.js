@@ -9,7 +9,8 @@
   const wantNative = () => { try { return localStorage.getItem("aim-3d-engine-v1") === "native"; } catch { return false; } };
   const warm = () => { if (wantNative()) api.state().then((st) => { if (st && st.available) api.warm(); }).catch(() => {}); };
   // A Web-only test build has no native executable. Decide before warming it.
-  api.state().then(({ available }) => {
+  api.state().then(({ available, trueStretch }) => {
+    window.__aimNativeRound.trueStretch = available && trueStretch === true;
     localStorage.setItem("aim-3d-engine-v1", available ? "native" : "web");
     if (available) return api.warm();
   }).catch(() => {});

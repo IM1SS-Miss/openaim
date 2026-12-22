@@ -18,10 +18,18 @@
       samples.every((s, i) => count(s?.tick) && (!i || samples[i - 1].tick < s.tick) &&
         (ticks == null || ticks[i] === s.tick) && number(s.movement) && number(s.firing) &&
         number(s.movement + s.firing));
-    const rows = valid ? samples.slice(0, 1024).map(({ tick, movement, firing }) =>
-      ({ tick, movement, firing, spread: movement + firing })) : [];
+    const detailed = valid && c.version === 1 && samples.every(s =>
+      number(s.speed) && typeof s.hit === 'boolean' && typeof s.first === 'boolean' &&
+      (!s.hit || (['head', 'body', 'legs', 'sphere'].includes(s.part) && count(s.target) && count(s.born)))) &&
+      samples.filter(s => s.hit).length === hits;
+    const rows = valid ? samples.slice(0, 1024).map(s => ({ tick: s.tick, movement: s.movement,
+      firing: s.firing, spread: s.movement + s.firing, ...(detailed ? { speed: s.speed, first: s.first,
+        hit: s.hit, part: s.part, target: s.target, born: s.born } : {}) })) : [];
+    const first = detailed ? samples.filter(s => s.first) : [];
     return { native: true, id: record.id, shareCode: record.shareCode, sceneHash: record.sceneHash,
-      shots, hits, valid, rows, noFire: c.noFire, aided: !!(aided || c.aided || record.preaimAided) };
+      shots, hits, valid, rows, detailed, noFire: c.noFire, aided: !!(aided || c.aided || record.preaimAided),
+      movement: detailed ? { sampled: shots, releases: first.length, rolling: first.filter(s => s.speed > 0).length,
+        hits: first.filter(s => s.hit).length } : undefined };
   }
 
   function summarize(record, counters, preaim, aided) {
@@ -145,18 +153,28 @@
       else if (!data.shots) note('本轮未开枪。');
       else if (data.native) {
         note('命中 ' + data.hits + ' / ' + data.shots + ' 枪。移动散布与射击散布相加得到总散布。');
-        note('原生引擎只返回整轮命中数。散布角度无法确定开枪时的移动速度或单枪命中结果。');
+        if (data.detailed) {
+          const m = data.movement;
+          note('★ 移动输入归零后首枪 ' + m.releases + ' 次，命中 ' + m.hits + ' 次，仍在移动 ' + m.rolling + ' 次。');
+          note('速度取开枪帧的水平分量。一枪命中多个部位时显示首个有效命中。');
+        } else note('本轮缺少完整的同帧速度和命中记录，仅展示散布。');
         if (data.rows.length < data.shots) note('仅展示前 1,024 枪。');
         const box = el('div', null, 'evidence-scroll');
         const table = el('table');
         const header = table.createTHead().insertRow();
-        for (const label of ['枪序', '时间 (s)', '间隔 (ms)', '移动散布 (°)', '射击散布 (°)', '总散布 (°)']) header.append(el('th', label));
+        const labels = ['枪序', '时间 (s)', '间隔 (ms)', '移动散布 (°)', '射击散布 (°)', '总散布 (°)'];
+        if (data.detailed) labels.push('速度 (m/s)', '结果');
+        for (const label of labels) header.append(el('th', label));
         const bodyRows = table.createTBody();
         data.rows.forEach((r, i) => {
           const row = bodyRows.insertRow();
           const gap = i ? Math.round((r.tick - data.rows[i - 1].tick) * 1000 / 128) : '—';
-          for (const v of [i + 1, (r.tick / 128).toFixed(3), gap, r.movement.toFixed(3),
-            r.firing.toFixed(3), r.spread.toFixed(3)]) row.insertCell().textContent = v;
+          if (r.first) row.className = 'evidence-first';
+          const values = [String(i + 1) + (r.first ? ' ★' : ''), (r.tick / 128).toFixed(3), gap,
+            r.movement.toFixed(3), r.firing.toFixed(3), r.spread.toFixed(3)];
+          if (data.detailed) values.push(r.speed > 0 && r.speed < .01 ? '<0.01' : r.speed.toFixed(2),
+            r.hit ? ({ head: '头部', body: '躯干', legs: '腿部', sphere: '球靶' })[r.part] : '未命中');
+          for (const v of values) row.insertCell().textContent = v;
         });
         box.append(table);
         body.append(box);
