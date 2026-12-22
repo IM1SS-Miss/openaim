@@ -9,9 +9,25 @@
     return (sorted[mid] + sorted[(sorted.length - 1) >> 1]) / 2;
   };
 
+  function nativeSummary(record, counters, aided) {
+    const { nativeShots: c, shots, hits } = counters;
+    if (!record?.id || !record.shareCode || !c) return null;
+    const { samples, ticks } = c;
+    const valid = count(shots) && count(hits) && hits <= shots && Array.isArray(samples) &&
+      samples.length === shots && (ticks == null || (Array.isArray(ticks) && ticks.length === shots)) &&
+      samples.every((s, i) => count(s?.tick) && (!i || samples[i - 1].tick < s.tick) &&
+        (ticks == null || ticks[i] === s.tick) && number(s.movement) && number(s.firing) &&
+        number(s.movement + s.firing));
+    const rows = valid ? samples.slice(0, 1024).map(({ tick, movement, firing }) =>
+      ({ tick, movement, firing, spread: movement + firing })) : [];
+    return { native: true, id: record.id, shareCode: record.shareCode, sceneHash: record.sceneHash,
+      shots, hits, valid, rows, noFire: c.noFire, aided: !!(aided || c.aided || record.preaimAided) };
+  }
+
   function summarize(record, counters, preaim, aided) {
+    if (counters?.native) return nativeSummary(record, counters, aided);
     const c = counters?.coach;
-    if (!record?.id || !record.shareCode || !c || counters.native) return null;
+    if (!record?.id || !record.shareCode || !c) return null;
     const { shots, hits, covered, frames } = counters;
     const rows = c.rows;
     const valid = count(shots) && count(hits) && hits <= shots && Array.isArray(rows) &&
@@ -87,7 +103,7 @@
     if (!data.eligible || data.aided) limited.push('辅助、设置或计时条件未通过检查');
     if (data.weapon === 'mixed') limited.push('本轮混用武器');
     if (!data.sceneHash) limited.push('缺少场景版本');
-    note((data.noFire ? '无枪跟练' : data.weapon === 'mixed' ? '混用武器' :
+    note((data.native ? '原生训练' : data.noFire ? '无枪跟练' : data.weapon === 'mixed' ? '混用武器' :
       data.weapon?.toUpperCase() || '武器未记录') + ' · 仅本轮可见，离开结算后清除');
     if (limited.length) note(limited.join(' · ') + '。仅供回看，请勿与其他轮次比较。', 'evidence-warn');
     else note('比较时请保持相同引擎、场景版本、武器、时长和设置。');
@@ -122,11 +138,29 @@
         aim.hitCount + ' / ' + aim.valid + ' 次。该时间包含瞄准与射击过程。');
       else note('没有可核对的首次命中时间。');
     }
+    if (data.native && data.noFire) note('本轮为无枪跟练，未记录射击散布。');
     if (!data.noFire) {
       title('逐枪记录');
       if (!data.valid) note('逐枪记录与结算计数不一致，无法复核。', 'evidence-warn');
       else if (!data.shots) note('本轮未开枪。');
-      else {
+      else if (data.native) {
+        note('命中 ' + data.hits + ' / ' + data.shots + ' 枪。移动散布与射击散布相加得到总散布。');
+        note('原生引擎只返回整轮命中数。散布角度无法确定开枪时的移动速度或单枪命中结果。');
+        if (data.rows.length < data.shots) note('仅展示前 1,024 枪。');
+        const box = el('div', null, 'evidence-scroll');
+        const table = el('table');
+        const header = table.createTHead().insertRow();
+        for (const label of ['枪序', '时间 (s)', '间隔 (ms)', '移动散布 (°)', '射击散布 (°)', '总散布 (°)']) header.append(el('th', label));
+        const bodyRows = table.createTBody();
+        data.rows.forEach((r, i) => {
+          const row = bodyRows.insertRow();
+          const gap = i ? Math.round((r.tick - data.rows[i - 1].tick) * 1000 / 128) : '—';
+          for (const v of [i + 1, (r.tick / 128).toFixed(3), gap, r.movement.toFixed(3),
+            r.firing.toFixed(3), r.spread.toFixed(3)]) row.insertCell().textContent = v;
+        });
+        box.append(table);
+        body.append(box);
+      } else {
         note('命中 ' + data.hits + ' / ' + data.shots + ' 枪' +
           (data.shots < 10 ? ' · 少于 10 枪，样本不足' : ''), data.shots < 10 ? 'evidence-warn' : '');
         const m = data.movement;

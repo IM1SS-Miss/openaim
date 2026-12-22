@@ -43,7 +43,7 @@ function setNativeDeath(on) {
 
 // The web sim's result object (OkAdunfX up() / Dc() read these). round-record-v1: path/jerk/frames, lives,
 // kill feed, layout and replay come from native/engine/sim/src/drill_record.hpp.
-function webResult(m) {
+export function webResult(m, doc) {
   const killLog = (m.killLog || []).map((k) => ({
     id: k.id, missesBefore: k.missesBefore ?? 0, ...(k.reactionTicks !== undefined ? { reactionTicks: k.reactionTicks } : {}),
   }));
@@ -56,6 +56,10 @@ function webResult(m) {
     enemyShotsFaced: m.enemyShotsFaced || 0, enemyShotsHit: m.enemyShotsHit || 0, damageTaken: m.damageTaken || 0,
     flashesFaced: m.flashesFaced || 0, flashesBlinded: m.flashesBlinded || 0, flashBlindSeconds: m.flashBlindSeconds || 0,
     native: true,
+    nativeShots: m.watch ? undefined : {
+      samples: m.shootingErrors, scoring: doc?.rules?.scoring, noFire: doc?.rules?.trackNoFire === true,
+      aided: !!m.unranked, ticks: m.replay?.shots,
+    },
   };
 }
 // OkAdunfX.js Fv(): kill feed entries name the bot's template, scene id, name and look.
@@ -100,19 +104,56 @@ function rememberSpawn(d, url) {
 }
 
 const NATIVE_SPAWNERS = new Set(["fixed", "area"]);
-const webOnlySpawners = (d) => { try { return Array.isArray(d?.spawners) && d.spawners.some(sp => sp && !NATIVE_SPAWNERS.has(sp.kind ?? "fixed")); } catch { return false; } };
+// A native point route excludes occupied cells. Only convert free-running,
+// stationary ball grids. Special pacing and actor behaviour need the Web sim.
+function gridDispatcher(s, actor) {
+  const { columns = 5, rows = 3, position: p, size, rotationY: yaw = 0, spawnDelay } = s;
+  if (!Number.isSafeInteger(columns) || !Number.isSafeInteger(rows) || columns < 1 || rows < 1 ||
+      columns * rows > 256 || !Number.isInteger(s.maxAlive) || s.maxAlive < 1 ||
+      s.maxAlive > Math.min(8, columns * rows) || !Number.isFinite(yaw) ||
+      ![p?.x,p?.y,p?.z,size?.x,size?.y,size?.z].every(Number.isFinite) ||
+      size.x < 0 || size.y < 0 || size.z !== 0 || (columns > 1 && !size.x) || (rows > 1 && !size.y) ||
+      !Array.isArray(spawnDelay) || spawnDelay.length !== 2 || spawnDelay.some(n => n !== 0) ||
+      actor?.body?.shape !== "sphere" || !Array.isArray(actor.behaviors) || actor.behaviors.length ||
+      s.groundSnap || s.trigger || s.afterKill || s.wave || s.minShowGap || s.minAngularGap ||
+      s.minAngularGapFromPrevious || s.pacing === "one") return null;
+  const routes = Array.from({ length: columns * rows }, (_, i) => {
+    const x = -size.x / 2 + (i % columns) * size.x / Math.max(1, columns - 1);
+    const y = -size.y / 2 + Math.floor(i / columns) * size.y / Math.max(1, rows - 1);
+    return { templateId: actor.id, point: true, streak: [1,1], rotationY: yaw,
+      at: { x: p.x + x * Math.cos(yaw), y: p.y + y, z: p.z - x * Math.sin(yaw) } };
+  });
+  return { id: s.id, name: s.name ?? s.id, order: "random", maxAlive: s.maxAlive,
+    interval: [0,0], faceTarget: !!s.faceTarget, routes };
+}
 // The page exposes a flattened brief. Target Workshop also marks generated
 // arenas on the environment, including when opened from a playlist.
-export function nativeSceneSupported(doc, brief) {
-  if (webOnlySpawners(doc)) return false;
+export function nativeScene(doc, brief) {
+  if (!doc || !Array.isArray(doc.spawners) || !Array.isArray(doc.actors)) return null;
+  const special = doc.spawners.filter(s => !s || !NATIVE_SPAWNERS.has(s.kind ?? "fixed"));
+  let prepared = doc;
+  if (special.length) {
+    if (special.length !== 1 || doc.spawners.length !== 1 || special[0]?.kind !== "grid" ||
+        doc.dispatchers?.length || doc.waves || doc.rules?.spawnerPick || doc.environment?.map) return null;
+    const s = special[0], route = gridDispatcher(s, doc.actors.find(a => a?.id === s.actorTemplateId));
+    if (!route) return null;
+    prepared = { ...doc, spawners: [], dispatchers: [route] };
+  }
   if (brief?.type !== "ball" && brief?.workshop?.type !== "ball" && !doc?.environment?.__aimTargetWorkshop &&
-      !(Array.isArray(doc?.actors) && doc.actors.some(a => a?.body?.shape === "sphere" && !doc.environment?.map))) return true;
+      !doc.actors.some(a => a?.body?.shape === "sphere" && !doc.environment?.map)) return prepared;
+  const points = doc.dispatchers?.length > 0 && doc.dispatchers.every(d =>
+    ["random", "sequence", "shuffle"].includes(d.order) && d.routes?.length > 0 &&
+    d.routes.every(r => r.point === true && [r.at?.x,r.at?.y,r.at?.z].every(Number.isFinite) &&
+      doc.actors.some(a => a.id === r.templateId)));
   return doc?.rules?.scoring === "clicking" && !doc.rules.trackNoFire &&
     Array.isArray(doc.actors) && doc.actors.length > 0 && doc.actors.every(a =>
       a?.body?.shape === "sphere" && a.body.radius > 0 && Array.isArray(a.behaviors) &&
       a.behaviors.every(b => ["respawn", "sway", "decay", "path"].includes(b?.kind))) &&
-    Array.isArray(doc.spawners) && doc.spawners.length > 0 &&
-    doc.spawners.every(s => s && doc.actors.some(a => a.id === s.actorTemplateId));
+    (doc.spawners.length > 0 || points) &&
+    doc.spawners.every(s => s && doc.actors.some(a => a.id === s.actorTemplateId)) ? prepared : null;
+}
+export function nativeSceneSupported(doc, brief) {
+  return !!nativeScene(doc, brief);
 }
 
 export function createNativeGame(host, settings, callbacks, options, webFactory) {
@@ -354,7 +395,7 @@ export function createNativeGame(host, settings, callbacks, options, webFactory)
       lastReplay = replay;
       if (replay) try { globalThis.__aimTimelineSink?.(replay); } catch (err) { log("replay sink failed:", err?.message); }
       // preaim-native-v1: m.preaim = web mv().result(); the page keeps it only for pre-aim drill types.
-      callbacks.onRoundComplete?.(webResult(m), webOutcome(m, playedDoc), webLayout(m),
+      callbacks.onRoundComplete?.(webResult(m, playedDoc), webOutcome(m, playedDoc), webLayout(m),
         m.preaim && typeof m.preaim === "object" ? m.preaim : undefined,
         Array.isArray(m.lives) ? { lives: m.lives } : undefined);
       // handback-paint-v1: the native window keeps its last frame up until the results screen has
@@ -425,7 +466,9 @@ export function createNativeGame(host, settings, callbacks, options, webFactory)
         brief = { ...brief, coachToken };
         delete storage["al-workshop-loadout-v1"];
       }
-      const r = await api.load(roundDoc(doc), brief, storage);
+      const preparedDoc = nativeScene(doc, brief);
+      if (!preparedDoc) throw new Error("Unsupported native drill");
+      const r = await api.load(roundDoc(preparedDoc), brief, storage);
       if (!r || !r.ok) throw new Error(r?.msg || "native load failed");
       await done;
     } finally { signal?.removeEventListener("abort", abort); }

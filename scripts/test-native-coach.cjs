@@ -79,17 +79,57 @@ test('native assessment, practice, restore and retest retain engine identity and
   assert.match(report.items[0].issue, /条件不同/);
 });
 
-test('fixed and area workshop targets load natively while grid, slots and unsupported rules remain Web', async () => {
+test('fixed and area workshop targets load natively while jittered slots and unsupported rules remain Web', async () => {
   const { nativeSceneSupported } = await import('../app/site/local/native-game-bridge.mjs');
   for (const kind of ['fixed', 'area']) {
     const doc = structuredClone(require('../scenarios/native-' + kind + '-targets.json').scene.doc);
     assert.ok(nativeSceneSupported(doc, { type: 'ball' }));
     assert.ok(nativeSceneSupported(doc, { workshop: { type: 'ball' } }));
     assert.equal(nativeSceneSupported({ ...doc, rules: { scoring: 'tracking' } }, { type: 'ball' }), false);
-    for (const other of ['grid', 'slots']) {
-      doc.spawners[0].kind = other;
-      assert.equal(nativeSceneSupported(doc, { type: 'basic' }), false);
-    }
+    doc.spawners[0].kind = 'slots';
+    assert.equal(nativeSceneSupported(doc, { type: 'basic' }), false);
+  }
+});
+
+test('native grid conversion preserves the source and rotates unique points, rejects unsupported pacing', async () => {
+  const { nativeScene } = await import('../app/site/local/native-game-bridge.mjs');
+  const doc = structuredClone(require('../scenarios/native-grid-targets.json').scene.doc);
+  doc.spawners[0].rotationY = Math.PI / 2;
+  const copy = structuredClone(doc);
+  const output = nativeScene(doc, { type: 'ball' });
+  assert.deepEqual(doc, copy);
+  assert.equal(output.spawners.length, 0);
+  const [d] = output.dispatchers;
+  assert.equal(d.maxAlive, 3);
+  assert.equal(d.order, 'random');
+  assert.equal(new Set(d.routes.map(r => JSON.stringify(r.at))).size, 9);
+  assert.ok(d.routes.every(r => r.point && Math.abs(r.at.x) < 1e-8));
+  assert.equal(d.routes[0].at.z, 1.2);
+  for (const patch of [{ minAngularGap: 4 }, { maxAlive: 9 }, { spawnDelay: [0,1] }, { rows: 1e9 }]) {
+    const bad = structuredClone(doc);
+    Object.assign(bad.spawners[0], patch);
+    assert.equal(nativeScene(bad, { type: 'ball' }), null);
+  }
+  const cycle = require('../scenarios/native-slots-targets.json').scene.doc;
+  assert.deepEqual(nativeScene(cycle, {}).dispatchers[0].routes.map(r => r.at.x), [-2,-1,0,1,2]);
+});
+
+test('native evidence checks shot ticks and both error components without inventing individual hits', async () => {
+  const { webResult } = await import('../app/site/local/native-game-bridge.mjs');
+  const { summarize } = require('../app/round-evidence.js');
+  const record = { id: 'r', shareCode: 'c', sceneHash: 'h' };
+  const msg = { shots: 2, hits: 1, replay: { shots: [26,64] }, shootingErrors: [
+    { tick: 26, movement: 0, firing: 0.25 }, { tick: 64, movement: 1.5, firing: 0.5 }] };
+  const check = m => summarize(record, webResult(m));
+  const result = check(msg);
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.rows.map(r => r.spread), [0.25, 2]);
+  assert.equal(result.rows[0].hit, undefined);
+  assert.equal(result.movement, undefined);
+  assert.equal(check({ ...msg, watch: {} }), null);
+  for (const patch of [{ shots: 1 }, { hits: 3 }, { replay: { shots: [26,65] } },
+    { shootingErrors: [msg.shootingErrors[0], { tick: 64, movement: -1, firing: 2 }] }]) {
+    assert.equal(check({ ...msg, ...patch }).valid, false);
   }
 });
 

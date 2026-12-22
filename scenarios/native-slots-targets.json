@@ -1,0 +1,198 @@
+{
+  "item": {
+    "name": "球靶练习 · 五点轮换",
+    "description": "从左到右依次点射五个固定位置的球靶，打完一排后回到左侧。",
+    "sceneKey": "set-b017000000000104",
+    "shareCode": "b017000000000104",
+    "createTime": "2026-12-22 12:00:00",
+    "updateTime": "2026-12-22 12:00:00",
+    "playCount": 0,
+    "featured": false,
+    "mapId": null,
+    "parSeconds": null,
+    "sort": 983,
+    "status": 1,
+    "type": "basic"
+  },
+  "scene": {
+    "name": "球靶练习 · 五点轮换",
+    "description": "从左到右依次点射五个固定位置的球靶，打完一排后回到左侧。",
+    "sceneKey": "set-b017000000000104",
+    "shareCode": "b017000000000104",
+    "createTime": "2026-12-22 12:00:00",
+    "updateTime": "2026-12-22 12:00:00",
+    "playCount": 0,
+    "authorNickname": "openVaim",
+    "authorUid": "openvaim",
+    "blockCount": 2,
+    "sceneHash": "b017000000000104",
+    "schemaVersion": 2,
+    "doc": {
+      "schemaVersion": 2,
+      "meta": {
+        "id": "set-b017000000000104",
+        "name": "球靶练习 · 五点轮换",
+        "seed": 20261004,
+        "createdAt": 0
+      },
+      "environment": {
+        "skyColor": "#111820",
+        "fogNear": 14,
+        "fogFar": 33,
+        "ambientIntensity": 1.55,
+        "keyLightIntensity": 2.2,
+        "lightingVersion": 2,
+        "fogEnabled": false
+      },
+      "blocks": [
+        {
+          "id": "ground",
+          "shape": "plane",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "size": {
+            "x": 40,
+            "y": 0.4,
+            "z": 40
+          },
+          "color": "#8799a3",
+          "collidable": true
+        },
+        {
+          "id": "wall",
+          "shape": "box",
+          "position": {
+            "x": 0,
+            "y": 2.6,
+            "z": -1.5
+          },
+          "rotationY": 0,
+          "size": {
+            "x": 12,
+            "y": 5.2,
+            "z": 0.4
+          },
+          "color": "#26303b",
+          "collidable": true
+        }
+      ],
+      "playerSpawn": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 10
+        },
+        "yaw": 0
+      },
+      "spawners": [],
+      "actors": [
+        {
+          "id": "target",
+          "name": "Target",
+          "body": {
+            "shape": "sphere",
+            "headSize": 1,
+            "bodyWidth": 0,
+            "bodyHeight": 0,
+            "radius": 0.14
+          },
+          "color": "#ff4655",
+          "behaviors": [],
+          "hitSlow": true
+        }
+      ],
+      "rules": {
+        "duration": 60,
+        "scoring": "clicking",
+        "weapon": "vandal",
+        "playerMovable": false,
+        "fireMode": "single",
+        "perfectAccuracy": true,
+        "buyMenu": false
+      },
+      "dispatchers": [
+        {
+          "id": "rotation",
+          "name": "球靶练习 · 五点轮换",
+          "order": "sequence",
+          "maxAlive": 1,
+          "interval": [
+            0,
+            0
+          ],
+          "routes": [
+            {
+              "templateId": "target",
+              "at": {
+                "x": -2,
+                "y": 1.6,
+                "z": 0
+              },
+              "point": true,
+              "streak": [
+                1,
+                1
+              ]
+            },
+            {
+              "templateId": "target",
+              "at": {
+                "x": -1,
+                "y": 1.6,
+                "z": 0
+              },
+              "point": true,
+              "streak": [
+                1,
+                1
+              ]
+            },
+            {
+              "templateId": "target",
+              "at": {
+                "x": 0,
+                "y": 1.6,
+                "z": 0
+              },
+              "point": true,
+              "streak": [
+                1,
+                1
+              ]
+            },
+            {
+              "templateId": "target",
+              "at": {
+                "x": 1,
+                "y": 1.6,
+                "z": 0
+              },
+              "point": true,
+              "streak": [
+                1,
+                1
+              ]
+            },
+            {
+              "templateId": "target",
+              "at": {
+                "x": 2,
+                "y": 1.6,
+                "z": 0
+              },
+              "point": true,
+              "streak": [
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

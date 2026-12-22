@@ -1,0 +1,143 @@
+{
+  "item": {
+    "name": "球靶练习 · 九宫格点射",
+    "description": "在九宫格内寻找三个球靶，击中后随机补位。",
+    "sceneKey": "set-b017000000000103",
+    "shareCode": "b017000000000103",
+    "createTime": "2026-12-22 12:00:00",
+    "updateTime": "2026-12-22 12:00:00",
+    "playCount": 0,
+    "featured": false,
+    "mapId": null,
+    "parSeconds": null,
+    "sort": 982,
+    "status": 1,
+    "type": "basic"
+  },
+  "scene": {
+    "name": "球靶练习 · 九宫格点射",
+    "description": "在九宫格内寻找三个球靶，击中后随机补位。",
+    "sceneKey": "set-b017000000000103",
+    "shareCode": "b017000000000103",
+    "createTime": "2026-12-22 12:00:00",
+    "updateTime": "2026-12-22 12:00:00",
+    "playCount": 0,
+    "authorNickname": "openVaim",
+    "authorUid": "openvaim",
+    "blockCount": 2,
+    "sceneHash": "b017000000000103",
+    "schemaVersion": 2,
+    "doc": {
+      "schemaVersion": 2,
+      "meta": {
+        "id": "set-b017000000000103",
+        "name": "球靶练习 · 九宫格点射",
+        "seed": 20261003,
+        "createdAt": 0
+      },
+      "environment": {
+        "skyColor": "#111820",
+        "fogNear": 14,
+        "fogFar": 33,
+        "ambientIntensity": 1.55,
+        "keyLightIntensity": 2.2,
+        "lightingVersion": 2,
+        "fogEnabled": false
+      },
+      "blocks": [
+        {
+          "id": "ground",
+          "shape": "plane",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "rotationY": 0,
+          "size": {
+            "x": 40,
+            "y": 0.4,
+            "z": 40
+          },
+          "color": "#8799a3",
+          "collidable": true
+        },
+        {
+          "id": "wall",
+          "shape": "box",
+          "position": {
+            "x": 0,
+            "y": 2.6,
+            "z": -1.5
+          },
+          "rotationY": 0,
+          "size": {
+            "x": 12,
+            "y": 5.2,
+            "z": 0.4
+          },
+          "color": "#26303b",
+          "collidable": true
+        }
+      ],
+      "playerSpawn": {
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 10
+        },
+        "yaw": 0
+      },
+      "spawners": [
+        {
+          "id": "zone-0",
+          "name": "Target 1",
+          "kind": "grid",
+          "actorTemplateId": "target",
+          "position": {
+            "x": 0,
+            "y": 1.6,
+            "z": 0
+          },
+          "size": {
+            "x": 2.4,
+            "y": 2.4,
+            "z": 0
+          },
+          "maxAlive": 3,
+          "spawnDelay": [
+            0,
+            0
+          ],
+          "columns": 3,
+          "rows": 3
+        }
+      ],
+      "actors": [
+        {
+          "id": "target",
+          "name": "Target",
+          "body": {
+            "shape": "sphere",
+            "headSize": 1,
+            "bodyWidth": 0,
+            "bodyHeight": 0,
+            "radius": 0.14
+          },
+          "color": "#ff4655",
+          "behaviors": [],
+          "hitSlow": true
+        }
+      ],
+      "rules": {
+        "duration": 60,
+        "scoring": "clicking",
+        "weapon": "vandal",
+        "playerMovable": false,
+        "fireMode": "single",
+        "perfectAccuracy": true,
+        "buyMenu": false
+      }
+    }
+  }
+}
