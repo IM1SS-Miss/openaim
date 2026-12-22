@@ -4875,7 +4875,9 @@ function freeSlider(min, max, step, value, fmt, set, { hardMin = min, hardMax = 
 
 function smokePanel(s) {
   return [
-    ...head("smoke", "ic-gear", itemName(S.drill, s), "A smoke that blocks sight (not bullets)."),
+    ...head("smoke", "ic-gear", itemName(S.drill, s), s.agent === "cypher"
+      ? "Web training uses a spherical smoke in place of the cage. The timer is preserved, but the shape and radius differ from the preview."
+      : "A smoke that blocks sight (not bullets)."),
     h("div", { class: "group" },
       field("Whose smoke", agentGrid(SMOKE_AGENTS, s.agent, (v) => edit(mod((it) => (it.agent = v))))),
       field("Pops at", stopSlider(SMOKE_STOPS, s.at || 0, clock, (dd, v) => mod((it) => (it.at = v))(dd)), "Time after the round starts, up to 30 min (fine steps in the first minute)."),

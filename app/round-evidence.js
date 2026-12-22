@@ -20,6 +20,15 @@
     const data = { id: record.id, shareCode: record.shareCode, sceneHash: record.sceneHash,
       weapon: typeof c.weapon === 'string' ? c.weapon : null, aided: !!aided || !!record.preaimAided, noFire: c.noFire === true,
       shots, hits, rows: valid ? rows : [], valid, tickSeconds: c.tickSeconds };
+    data.cageFallback = c.cageFallback === true;
+    if ((count(counters.flashesFaced) && counters.flashesFaced > 0) || c.affectedTicks > 0) {
+      const timed = count(c.affectedTicks) && number(c.tickSeconds) && c.tickSeconds > 0;
+      data.vision = {
+        faced: count(counters.flashesFaced) ? counters.flashesFaced : null,
+        blinded: count(counters.flashesBlinded) && counters.flashesBlinded <= counters.flashesFaced ? counters.flashesBlinded : null,
+        seconds: timed ? c.affectedTicks * c.tickSeconds : null,
+      };
+    }
     if (c.scoring === 'tracking') {
       const ok = count(frames) && count(covered) && covered <= frames && frames > 0;
       data.tracking = ok ? { frames, covered, pct: 100 * covered / frames } : {};
@@ -82,6 +91,14 @@
       data.weapon?.toUpperCase() || '武器未记录') + ' · 仅本轮可见，离开结算后清除');
     if (limited.length) note(limited.join(' · ') + '。仅供回看，请勿与其他轮次比较。', 'evidence-warn');
     else note('比较时请保持相同引擎、场景版本、武器、时长和设置。');
+    if (data.cageFallback) note('本轮 Web 训练用球形烟雾代替烟笼，保留时长。遮挡范围与编辑器里的圆柱预览不同。', 'evidence-warn');
+    if (data.vision) {
+      const { faced, blinded, seconds } = data.vision;
+      title('闪光与视野受限');
+      if (faced && blinded != null) note('遇到闪光 ' + faced + ' 次，其中 ' + blinded + ' 次达到计分器的致盲标准。');
+      note(seconds == null ? '采样不连续，无法核对受限时长。' :
+        '实际受限 ' + seconds.toFixed(2) + ' 秒 · 按本轮致盲或近视状态计时，重叠时段只计一次。');
+    }
     const track = data.tracking;
     if (track) {
       title('跟枪覆盖');

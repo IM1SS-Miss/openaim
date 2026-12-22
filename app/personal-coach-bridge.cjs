@@ -6,10 +6,16 @@ function motionCounter() {
   // Bound the worker message even for long workshop rounds. Aggregates continue
   // over the entire round. No target coordinates or key history are retained.
   const rows = [];
+  let affectedTicks = 0, lastEffectTick = -1, effectSamplesValid = true;
   let lastTick, movingInput = false, pending = false;
   let complete = true, firstHits = 0, movingHits = 0;
   return {
-    frame(state, input) {
+    frame(state, input, dt) {
+      if (!Number.isSafeInteger(state.tick) || (lastEffectTick >= 0 && state.tick !== lastEffectTick + 1)) {
+        effectSamplesValid = false;
+      }
+      if (state.player?.nearsight === 1 || state.player?.blindUntil > state.tick * dt) affectedTicks++;
+      lastEffectTick = state.tick;
       const v = state.player?.velocity;
       const valid = Number.isSafeInteger(state.tick) && Number.isFinite(v?.x) && Number.isFinite(v?.y) &&
         Number.isFinite(input.strafe) && Number.isFinite(input.forward);
@@ -44,6 +50,7 @@ function motionCounter() {
     summary() { return { sampled, still, stillHits, releases, rolling }; },
     first() { return complete && sampled ? { total: releases, moving: rolling, hits: firstHits, movingHits } : null; },
     details() { return rows.slice(); },
+    affectedTicks() { return effectSamplesValid ? affectedTicks : null; },
   };
 }
 
@@ -52,14 +59,14 @@ function motionCounter() {
 // internal completion callback, never on the workshop record returned by Ll.
 const engineHooks = [
   ['function av(e){', `function av(e){const newMotion=(${motionCounter});let coachWeapon=null,coachMotion=newMotion();`],
-  ['observe(E,y,_){p=E.tick,m(E,_);', 'observe(E,y,_){p=E.tick,m(E,_);coachMotion.frame(E,_);'],
+  ['observe(E,y,_){p=E.tick,m(E,_);', 'observe(E,y,_){p=E.tick,m(E,_);coachMotion.frame(E,_,ve);'],
   ['l.shots++;const _=E.hitActorId',
     'l.shots++;const gun=y.player?.weapon??e.rules.weapon;coachWeapon=coachWeapon&&coachWeapon!==gun?"mixed":gun;const _=E.hitActorId'],
   ['if(_&&(l.hits++,t.get(_.templateId)',
     'coachMotion.shot(E,y,_);if(_&&(l.hits++,t.get(_.templateId)'],
   ['reset(){l=yi(),', 'reset(){coachWeapon=null;coachMotion=newMotion();l=yi(),'],
   ['result(){return{...l,killLog:',
-    'coach(){return {motion:coachMotion.summary(),first:coachMotion.first(),rows:coachMotion.details(),tickSeconds:ve,noFire:__tnf,weapon:coachWeapon,map:e.environment?.map,scenario:e.meta?.id,scoring:s,actors:e.actors.length,spawners:e.spawners?.length}},result(){return{...l,killLog:'],
+    'coach(){return {motion:coachMotion.summary(),first:coachMotion.first(),rows:coachMotion.details(),affectedTicks:coachMotion.affectedTicks(),cageFallback:e.props?.some(p=>p.kind==="smoke"&&p.agent==="cypher")===true,tickSeconds:ve,noFire:__tnf,weapon:coachWeapon,map:e.environment?.map,scenario:e.meta?.id,scoring:s,actors:e.actors.length,spawners:e.spawners?.length}},result(){return{...l,killLog:'],
   ['?.(Ve.result(),{endReason:F', '?.({...Ve.result(),coach:Ve.coach()},{endReason:F'],
   ['function me(G,ge=null,qe=null){',
     'let coachToken;function me(G,ge=null,qe=null){coachToken=globalThis.__aimCoachRun?.bindScene(qe);'],
