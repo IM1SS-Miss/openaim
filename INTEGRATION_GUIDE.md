@@ -1,5 +1,7 @@
 # openVaim Coach 对话分析与创意工坊
 
+[下载 Windows x64 安装包](https://media.githubusercontent.com/media/IM1SS-Miss/openaim/codex/coach-workshop-downloads/openVaim-Coach-Setup.exe) · [下载说明和校验值](https://github.com/IM1SS-Miss/openaim/tree/codex/coach-workshop-downloads)
+
 在 Windows 桌面版大厅顶部或首页点 **对话分析**。个人教练的当前训练、评估报告、对局自评和本机数据页顶部也有入口。每次打开都重新读取本机记录。对话页在最上层打开，按 Esc 或点返回可回到原页面。
 
 ## 配置 AI

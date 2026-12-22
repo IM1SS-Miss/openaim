@@ -1,6 +1,8 @@
 # openVaim Coach 1.6.2 · Windows x64 中文输入法修复版
 
-[下载 Windows 安装包](https://media.githubusercontent.com/media/guigui0135/openaim/codex/windows-downloads/openVaim-Coach-Setup.exe) · [校验值和下载说明](https://github.com/guigui0135/openaim/tree/codex/windows-downloads)
+此处记录早期输入法修复版。使用 DeepSeek 对话和统一工坊请参阅[当前桌面版](../INTEGRATION_GUIDE.md)。
+
+[下载 Windows 安装包](https://media.githubusercontent.com/media/IM1SS-Miss/openaim/codex/windows-downloads/openVaim-Coach-Setup.exe) · [校验值和下载说明](https://github.com/IM1SS-Miss/openaim/tree/codex/windows-downloads)
 
 安装包未签名，大小为 332,126,756 字节。首次启动会从上游项目 unkwsr/open-aim 的 1.6.2 资源清单下载缺少的文件，完整下载量约 4.8 GB，建议留出至少 20 GB 磁盘空间。请使用新目录，退出其他 openVaim 实例后再启动。程序沿用现有桌面版的本机训练档案。
 
