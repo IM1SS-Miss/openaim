@@ -225,3 +225,13 @@
 .al-pause-dirty {
   bottom: 24px !important;
 }
+.al-ammo .al-ammo-reload-txt {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.al-ammo.is-equipping .al-ammo-reload-txt { opacity: .95; color: #9df9dd; }
+.al-ammo.is-equipping .al-ammo-bar { background: #9df9dd; }
+.al-ammo .al-ammo-reload-txt[data-remaining]:not([data-remaining=""])::after {
+  content: "  " attr(data-remaining);
+  margin-left: 0.3em;
+}

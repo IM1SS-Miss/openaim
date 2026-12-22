@@ -115,6 +115,7 @@ function downloads() {
 }
 const downloadedList = () => [...downloads().values()].sort((a, b) => b.at - a.at);
 const coachBridge = require("./personal-coach-bridge.cjs");
+const weaponFeedback = require("./weapon-feedback.cjs");
 const COACH_JS = fs.readFileSync(path.join(__dirname, "personal-coach.js"), "utf-8");
 const MATCH_LOBBY_JS = fs.readFileSync(path.join(__dirname, "match-lobby.js"), "utf-8");
 // playlist-v1 (3 Dec 2026): Playlists in the lobby, drills played back to back (playlist.js / playlist.css).
@@ -1377,7 +1378,8 @@ async function handle(req, res) {
     if (file) {
       const source = fs.readFileSync(file, "utf-8");
       if (!source.includes(SHOT_LOOP_FROM)) console.log("SHOT GRAPH: frame loop changed, graph gets no shots");
-      const body = Buffer.from(coachBridge.adaptEngine(source).replace(SHOT_LOOP_FROM, SHOT_LOOP_TO), "utf-8");
+      const loop = weaponFeedback.adaptLoop(coachBridge.adaptEngine(source));
+      const body = Buffer.from(loop.replace(SHOT_LOOP_FROM, SHOT_LOOP_TO), "utf-8");
       res.writeHead(200, { "Content-Type": "text/javascript", "Content-Length": body.length, "Cache-Control": "no-cache" });
       res.end(req.method === "HEAD" ? undefined : body);
       return;
@@ -1396,9 +1398,12 @@ async function handle(req, res) {
   }
   const mod = safeJoin(MODS, requested, ""); // path-guard-v1
   if (mod && isFile(mod)) {
-    const body = requested.endsWith(RUN_VIEW_FILE)
-      ? Buffer.from(coachBridge.adaptView(markSceneTitles(fs.readFileSync(mod, "utf-8"))), "utf-8")
-      : fs.readFileSync(mod);
+    let body = fs.readFileSync(mod);
+    if (requested.endsWith(RUN_VIEW_FILE)) {
+      body = Buffer.from(coachBridge.adaptView(markSceneTitles(body.toString("utf-8"))));
+    } else if (requested.endsWith("/next/js/DXHU7cEs.js")) {
+      body = Buffer.from(weaponFeedback.adaptViewmodel(body.toString("utf-8")));
+    }
     res.writeHead(200, {
       "Content-Type": MIME[path.extname(mod).toLowerCase()] || "application/octet-stream",
       "Content-Length": body.length,
