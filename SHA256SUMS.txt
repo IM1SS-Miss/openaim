@@ -1,1 +1,1 @@
-5b92a11f44a71fb64433216be4ec4c8dbfe06e45cb2fa65c20c0a10be05a5f97  openVaim-Coach-Setup.exe
+a2e92fbb779ead8cb2de6da7b9f59035038796ef68ad1804b98210543a013637  openVaim-Coach-Setup.exe
