@@ -7,11 +7,13 @@ function motionCounter() {
   // over the entire round. No target coordinates or key history are retained.
   const rows = [];
   let lastTick, movingInput = false, pending = false;
+  let complete = true, firstHits = 0, movingHits = 0;
   return {
     frame(state, input) {
       const v = state.player?.velocity;
       const valid = Number.isSafeInteger(state.tick) && Number.isFinite(v?.x) && Number.isFinite(v?.y) &&
         Number.isFinite(input.strafe) && Number.isFinite(input.forward);
+      if (!valid || (lastTick !== undefined && state.tick !== lastTick + 1)) complete = false;
       const neutral = valid && input.strafe === 0 && input.forward === 0;
       // A reversal, interrupted sequence or resumed movement cancels a pending first shot.
       pending = neutral && state.tick === lastTick + 1 && (pending || movingInput);
@@ -27,16 +29,20 @@ function motionCounter() {
         rows.push({ tick: sameTick ? event.tick : null, speed, spread, first: sameTick && pending,
           hit: !!hit, part: hit ? event.hitPart : null, target: hit?.id ?? null, born: hit?.bornTick ?? null });
       }
-      if (Number.isSafeInteger(event.tick) && event.tick === state.tick &&
-          Number.isFinite(v?.x) && Number.isFinite(v?.y)) {
+      if (sameTick && Number.isFinite(v?.x) && Number.isFinite(v?.y)) {
         sampled++;
         const stopped = v.x === 0 && v.y === 0;
         if (stopped) { still++; if (hit) stillHits++; }
-        if (pending) { releases++; if (!stopped) rolling++; }
+        if (pending) {
+          releases++;
+          if (hit) firstHits++;
+          if (!stopped) { rolling++; if (hit) movingHits++; }
+        }
       }
       pending = false;
     },
     summary() { return { sampled, still, stillHits, releases, rolling }; },
+    first() { return complete && sampled ? { total: releases, moving: rolling, hits: firstHits, movingHits } : null; },
     details() { return rows.slice(); },
   };
 }
@@ -53,7 +59,7 @@ const engineHooks = [
     'coachMotion.shot(E,y,_);if(_&&(l.hits++,t.get(_.templateId)'],
   ['reset(){l=yi(),', 'reset(){coachWeapon=null;coachMotion=newMotion();l=yi(),'],
   ['result(){return{...l,killLog:',
-    'coach(){return {motion:coachMotion.summary(),rows:coachMotion.details(),tickSeconds:ve,noFire:__tnf,weapon:coachWeapon,map:e.environment?.map,scenario:e.meta?.id,scoring:s,actors:e.actors.length,spawners:e.spawners?.length}},result(){return{...l,killLog:'],
+    'coach(){return {motion:coachMotion.summary(),first:coachMotion.first(),rows:coachMotion.details(),tickSeconds:ve,noFire:__tnf,weapon:coachWeapon,map:e.environment?.map,scenario:e.meta?.id,scoring:s,actors:e.actors.length,spawners:e.spawners?.length}},result(){return{...l,killLog:'],
   ['?.(Ve.result(),{endReason:F', '?.({...Ve.result(),coach:Ve.coach()},{endReason:F'],
   ['function me(G,ge=null,qe=null){',
     'let coachToken;function me(G,ge=null,qe=null){coachToken=globalThis.__aimCoachRun?.bindScene(qe);'],
@@ -112,6 +118,18 @@ function resultFor(set, input, build) {
     resolution: settings.resolution, crosshair: settings.crosshair, settingsVersion: `web-v1:${settings.display}`,
     stable: settings.stable === true,
   } : null;
-  return { ...result, snapshot, motion: shotMotion(evidence.motion ?? {}, result.shots, result.hits) };
+  const motion = shotMotion(evidence.motion ?? {}, result.shots, result.hits);
+  const f = evidence.first;
+  let first = null;
+  if (motion && f && f.total === evidence.motion.releases && f.moving === evidence.motion.rolling &&
+      [f.total, f.moving, f.hits, f.movingHits].every(x => Number.isSafeInteger(x) && x >= 0) &&
+      f.moving <= f.total && f.movingHits <= f.moving && f.movingHits <= motion.movingHits &&
+      f.moving - f.movingHits <= motion.moving - motion.movingHits &&
+      f.hits >= f.movingHits && f.hits - f.movingHits <= motion.stillHits &&
+      f.total - f.moving >= f.hits - f.movingHits &&
+      f.total - f.moving - (f.hits - f.movingHits) <= motion.still - motion.stillHits) {
+    first = { version: 1, total: f.total, moving: f.moving, hits: f.hits, movingHits: f.movingHits };
+  }
+  return { ...result, snapshot, motion, first };
 }
 module.exports = { adaptEngine, adaptView, resultFor };

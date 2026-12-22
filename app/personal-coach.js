@@ -45,7 +45,7 @@
     const status = node('div', '', 'warning');
     status.setAttribute('role', 'status');
     box.append(node('summary', '本机数据 · 导出、恢复与删除'),
-      node('p', '评估、回合设置、诊断、计划和对局自评仅保存在本机，保留至删除或覆盖。导出为明文 JSON。'),
+      node('p', '评估、回合设置、首枪汇总、诊断、计划和对局自评仅保存在本机，保留至删除或覆盖。导出为明文 JSON。逐枪明细仅在结算时可见。'),
       node('p', '删除不影响工坊历史、回放、已导出文件或整机备份。恢复旧备份可能带回这些教练记录。'),
       controls, status);
     const fail = err => { status.textContent = err.message.split('Error: ').at(-1); };
@@ -115,6 +115,24 @@
     return box;
   }
 
+  function firstLine(r) {
+    const f = r.first;
+    if (!f) return node('p', '本轮缺少完整的首枪记录。', 'limit');
+    if (!f.total) return node('p', '本轮没有移动输入归零后的首枪。', 'limit');
+    return node('p', '输入归零后首枪命中 ' + f.hits + '/' + f.total + '，其中移动中开枪 ' + f.moving +
+      ' 次、命中 ' + f.movingHits + ' 次。', 'limit');
+  }
+
+  function reviewPanel(review) {
+    const box = node('div', null, 'coach-first-review');
+    box.append(node('b', '移动后的第一枪'), node('p', review.message));
+    if (review.suggestion) {
+      box.append(node('p', review.suggestion, 'delta'),
+        node('p', '试行提示取自至少 2 轮。目标难度与瞄准节奏也会影响命中，单凭速度无法判断急停质量。', 'limit'));
+    }
+    return box;
+  }
+
   function card(item) {
     const el = node('article');
     el.append(node('h3', names[item.ability]), node('div', `${maps[item.ability]}  /  v${item.version} · ${item.goal}`));
@@ -138,12 +156,15 @@
     }
     for (const [index, r] of item.runs.entries()) {
       const line = node('details');
+      line.dataset.roundId = r.id;
       const counts = `${r.hits ?? '—'}/${r.shots ?? '—'}`;
       line.append(node('summary', `第 ${index + 1} 轮 · ${end[r.end]} · ${counts}　${r.issue || pct(r.value)}`, r.issue ? 'warning' : ''));
       const s = r.snapshot;
       line.append(node('p', s ? `${s.engine} ${s.build} · ${s.weapon} · 限时 ${s.durationSec} 秒 · 灵敏度 ${s.sensitivity} · ${s.resolution}` : '无完整设置快照'));
+      if (!r.issue) line.append(firstLine(r));
       el.append(line);
     }
+    if (item.firstReview) el.append(reviewPanel(item.firstReview));
     el.append(node('p', item.limit, 'limit'));
     if (item.diagnosis) el.append(diagnosisPanel(item.diagnosis, maps[item.ability]));
     return el;
@@ -166,6 +187,7 @@
       node('h3', `优先练习 · ${names[scene.ability]}`), node('b', goal),
       node('p', `${maps[scene.ability]} · 命中率中位数 ${pct(item.median)}`, 'delta'),
       node('p', `${record.observation}置信度：${confidence}。`));
+    if (item.firstReview?.suggestion) info.append(node('p', item.firstReview.suggestion, 'delta'));
     const box = node('div', null, 'coach-drill');
     box.append(art, info);
     return box;
@@ -186,7 +208,13 @@
       for (const r of runs) {
         const result = r.issue || `${pct(r.value)} · ${r.shots < 10 ? '样本不足' : r.met ? '达到练习目标' : '继续巩固'}`;
         box.append(node('div', `第 ${r.slot} 轮 · ${paceName(r.pace)} · ${end[r.end]} · ${time(r.seconds)} · ${r.hits ?? '—'}/${r.shots ?? '—'} 枪 · ${result}`));
+        if (!r.issue) {
+          const first = firstLine(r);
+          first.dataset.roundId = r.id;
+          box.append(first);
+        }
       }
+      if (plan.firstReview) box.append(reviewPanel(plan.firstReview));
       box.append(node('p', '练习不计入基准趋势。每轮至少 10 枪，减压目标 40%，标准目标 50%（试行）。切换只调整节奏提示与目标，场景难度不变。', 'limit'));
       if (!closed) {
         box.append(node('p', `${paceName(pace)} · Vandal · 每轮限时 60 秒，轮间休息 30 秒。${pace === 'slow' ? '放慢节奏，逐个确认。' : '按正常节奏练习。'}`));

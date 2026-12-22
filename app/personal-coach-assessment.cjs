@@ -5,6 +5,7 @@ const { isDeepStrictEqual: same } = require('node:util');
 const { diagnose } = require('./personal-coach-diagnosis.cjs');
 const plan = require('./personal-coach-plan.cjs');
 const cycle = require('./personal-coach-cycle.cjs');
+const { review } = require('./personal-coach-review.cjs');
 const protocol = 1;
 const sequence = ['placement', 'duel'].flatMap(ability =>
   ['warmup', 'scored', 'scored', 'scored'].map(phase => ({ ability, phase })));
@@ -35,10 +36,10 @@ function report(data, a) {
   const reference = baseline && report(data, baseline);
   const items = catalog.map(entry => {
     const list = rows.filter(r => data.scenes.find(s => s.id === r.sceneId)?.ability === entry.ability && r.phase === 'scored');
-    const runs = list.map(r => {
+    const runs = list.map((r, i) => {
       const issue = reason(data, r);
       return { id: r.id, hits: r.hits, shots: r.shots, value: issue ? null : model.accuracy(r).value,
-        snapshot: r.snapshot, issue, end: r.end };
+        snapshot: r.snapshot, issue, end: r.end, slot: i + 1, first: issue ? null : r.first };
     });
     const valid = list.filter((_, i) => !runs[i].issue);
     const first = valid[0];
@@ -62,6 +63,7 @@ function report(data, a) {
     return { ability: entry.ability, goal: entry.goal, limit: entry.limit, reviewed: entry.reviewed,
       version: entry.version, conditions: entry.reviewed ? { weapon: entry.weapon, durationSec: entry.durationSec } : null,
       diagnosis: diagnose(data, a, entry, issue),
+      firstReview: entry.reviewed && a?.state === 'completed' ? review(runs, entry.ability, issue) : null,
       runs, valid: n, median, initial, delta, issue, range: n ? [values[0], values.at(-1)] : null };
   });
   const last = rows.at(-1);
@@ -163,6 +165,10 @@ function transition(set, raw, action, now = Date.now()) {
       break;
     }
     default: throw new Error('未知评估操作');
+  }
+  if (action.type === 'finish') {
+    const round = data.rounds.at(-1);
+    if (round.eligible && round.phase !== 'warmup' && action.result.first) round.first = action.result.first;
   }
   const view = report(data, a);
   if (action.type === 'finish' && data.rounds.at(-1)?.eligible && action.result.motion) {

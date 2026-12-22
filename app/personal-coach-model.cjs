@@ -78,7 +78,15 @@ function validate(data) {
         fields(s, conditions);
         return s.engine === r.source;
       }), end: nullable(oneOf('cleared', 'time', 'died')), eligible: nullable(oneOf(true, false)),
-      hits: nullable(count), shots: nullable(count), reportedAccuracy: nullable(x => Number.isFinite(x) && x >= 0 && x <= 100) });
+      hits: nullable(count), shots: nullable(count), reportedAccuracy: nullable(x => Number.isFinite(x) && x >= 0 && x <= 100),
+      ...(Object.hasOwn(r, 'first') ? { first: f => {
+        fields(f, { version: oneOf(1), total: count, moving: count, hits: count, movingHits: count });
+        return r.source === 'web' && ['scored', 'practice'].includes(r.phase) && r.end && r.eligible === true &&
+          r.snapshot?.stable && positive(r.shots) && count(r.hits) && f.total <= r.shots &&
+          f.hits <= r.hits && f.total - f.hits <= r.shots - r.hits &&
+          f.moving <= f.total && f.movingHits <= f.moving && f.movingHits <= f.hits &&
+          f.hits - f.movingHits <= f.total - f.moving;
+      } } : {}) });
     if (r.source === 'legacy') {
       requireValid(r.phase === 'history' && [r.assessmentId, r.sceneId, r.snapshot, r.hits, r.eligible, r.end].every(x => x === null), 'legacy evidence');
     } else {

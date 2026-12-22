@@ -1,5 +1,6 @@
 const { isDeepStrictEqual: same } = require('node:util');
 const model = require('./personal-coach-model.cjs');
+const { review } = require('./personal-coach-review.cjs');
 const { practice, selectPractice, matchesPractice } = require('./personal-coach-scenes.cjs');
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
@@ -55,13 +56,14 @@ function summary(data, p) {
     const issue = r.shots === 0 ? '未开枪' : model.accuracy(r).value === null ? '枪数缺失' :
       !r.eligible || !r.snapshot?.stable || !matchesPractice(scene, r.snapshot) ? '训练条件不符' : null;
     runs.push({ slot, id: r.id, hits: r.hits, shots: r.shots, seconds: c.seconds, end: r.end, pace: c.pace,
-      issue, value: issue ? null : model.accuracy(r).value,
+      issue, value: issue ? null : model.accuracy(r).value, first: issue ? null : r.first, snapshot: r.snapshot,
       met: !issue && r.shots >= 10 && model.accuracy(r).value >= (c.pace === 'slow' ? 40 : 50) });
   }
   const skipped = history.filter(c => c.state === 'skipped').length;
   const index = slot;
   const interrupted = history.length - index;
   return { ...p, name: entry?.name, ability: scene.ability, runs, skipped, index, interrupted,
+    firstReview: review(runs, scene.ability, null, true),
     plannedSec: 60 * p.rounds + 30 * (p.rounds - 1), closed: index === p.rounds,
     playedSec: runs.every(r => r.seconds !== null) ? runs.reduce((sum, r) => sum + r.seconds, 0) : null };
 }

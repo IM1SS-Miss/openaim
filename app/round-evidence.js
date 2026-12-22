@@ -88,6 +88,7 @@
       if (track.frames) {
         note(track.pct.toFixed(1) + '% · 准星覆盖目标 ' + track.covered + ' / ' + track.frames + ' 个计分帧');
         note('按计分器采样，连续帧之间存在关联。' + (data.noFire ? '无枪模式只统计覆盖。' : '只统计计分器记录的射击帧。'));
+        if (track.covered < track.frames) note('下轮保持相同速度，留意目标换向时准星是否离开目标，再核对覆盖率。');
       } else note('缺少有效计分帧，无法计算覆盖率。', 'evidence-warn');
     }
     const aim = data.aim;
@@ -96,6 +97,7 @@
       note('有效相遇 ' + aim.valid + ' / ' + aim.total + ' 次' +
         (aim.angle == null ? '' : ' · 初见时准星与头部角差中位数 ' + aim.angle.toFixed(2) + '°'));
       if (aim.valid < 3) note('有效相遇不足 3 次，样本不足。', 'evidence-warn');
+      else note('下轮沿同一路线，出掩体前先把准星放在预计头部高度，再核对初见角差。');
       const reasons = { blind: '致盲', air: '腾空', busy: '正在交战', together: '同时出现', invalid: '角差无效', other: '其他' };
       const skipped = Object.entries(aim.excluded).map(([key, n]) => reasons[key] + ' ' + n);
       if (skipped.length) note('已排除 ' + skipped.join(' · '));

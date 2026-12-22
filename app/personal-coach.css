@@ -132,3 +132,7 @@ html[data-aim-local] body .al-result-overlay .al-run-actions > button.coach-evid
 #aim-round-evidence :is(th,td) { padding: 6px 9px; text-align: right; border-bottom: 1px solid #2a3b45; }
 #aim-round-evidence th { position: sticky; top: 0; background: #233644; }
 #aim-round-evidence .evidence-first { background: #153332; color: #a2f5df; }
+#aim-coach .coach-first-review {
+  margin: 12px 0; padding: 10px 14px; background: #192b34; border-left: 3px solid #74dac0;
+}
+#aim-coach .coach-first-review p { margin: 5px 0; }
