@@ -3,13 +3,13 @@
 // Native, that call lands here instead and gets an object with the same methods. So the game's own loading screen
 // (prepareScenario -> report), pause menu (onPhaseChange "paused"), results screen, History and leaderboards
 // (onRoundComplete) all run unchanged; only the 3D round itself is played by the native window.
-// If the native engine cannot load a round, this object switches to the web engine for good (webFactory).
+// Unsupported workshop scenes use webFactory before loading. Native load errors remain visible.
 // Main-process side: app/native-round.js. Protocol: native/apps/client/frame_loop.cpp host mode.
 
 // True in the desktop app's page (not in the Worker thread) when Video > 3D engine is Native.
 export function nativeEngineWanted() {
   try {
-    return typeof window !== "undefined" && !globalThis.__aimWorkerThread && !globalThis.__aimCoachRun && !!window.__aimDesktop?.native
+    return typeof window !== "undefined" && !globalThis.__aimWorkerThread && !!window.__aimDesktop?.native
       && localStorage.getItem("aim-3d-engine-v1") === "native";
   } catch { return false; }
 }
@@ -88,8 +88,6 @@ function webReplay(r) {
     kills: Float32Array.from(r.kills), shots: Uint32Array.from(r.shots) };
 }
 
-// web-target-workshop-v1 (8 Dec, user decision): Target Workshop target tasks (workshop type "ball")
-// stay on the web engine, with the page's own start countdown.
 // loading-spawn-v1: last spawn view per drill (data URLs, newest 8), kept for the app session.
 const spawnViews = new Map();
 const spawnKey = (d) => { try { return String(d?.meta?.id ?? "") + "|" + String(d?.environment?.map ?? ""); } catch { return ""; } };
@@ -103,11 +101,23 @@ function rememberSpawn(d, url) {
 
 const NATIVE_SPAWNERS = new Set(["fixed", "area"]);
 const webOnlySpawners = (d) => { try { return Array.isArray(d?.spawners) && d.spawners.some(sp => sp && !NATIVE_SPAWNERS.has(sp.kind ?? "fixed")); } catch { return false; } };
-const targetTask = () => { try { return globalThis.__aimSceneBrief?.()?.workshop?.type === "ball"; } catch { return false; } };
+// The page exposes a flattened brief. Target Workshop also marks generated
+// arenas on the environment, including when opened from a playlist.
+export function nativeSceneSupported(doc, brief) {
+  if (webOnlySpawners(doc)) return false;
+  if (brief?.type !== "ball" && brief?.workshop?.type !== "ball" && !doc?.environment?.__aimTargetWorkshop &&
+      !(Array.isArray(doc?.actors) && doc.actors.some(a => a?.body?.shape === "sphere" && !doc.environment?.map))) return true;
+  return doc?.rules?.scoring === "clicking" && !doc.rules.trackNoFire &&
+    Array.isArray(doc.actors) && doc.actors.length > 0 && doc.actors.every(a =>
+      a?.body?.shape === "sphere" && a.body.radius > 0 && Array.isArray(a.behaviors) &&
+      a.behaviors.every(b => ["respawn", "sway", "decay", "path"].includes(b?.kind))) &&
+    Array.isArray(doc.spawners) && doc.spawners.length > 0 &&
+    doc.spawners.every(s => s && doc.actors.some(a => a.id === s.actorTemplateId));
+}
 
 export function createNativeGame(host, settings, callbacks, options, webFactory) {
   const api = window.__aimDesktop?.native;
-  if (!api || targetTask()) return webFactory();
+  if (!api) return webFactory();
   // The stage still gets a canvas so the page's layout code finds one; the round itself is in the native window.
   const canvas = document.createElement("canvas");
   canvas.className = "al-stage-canvas";
@@ -326,7 +336,7 @@ export function createNativeGame(host, settings, callbacks, options, webFactory)
       // with the setting on (default) skips the results and plays the same drill again, after
       // the native death camera. Rebuilt in place, so the window does not go back to the menu.
       // auto-restart-win-v1: Settings "Auto-restart on round end" (default off) for cleared/timed-out rounds.
-      if ((m.playerDied ? autoRestartOnDeath() : autoRestartOnWin()) && api.replay && playedDoc === doc) {
+      if (!globalThis.__aimCoachRun && (m.playerDied ? autoRestartOnDeath() : autoRestartOnWin()) && api.replay && playedDoc === doc) {
         setNativeDeath(false);
         // auto-restart-score-v1: a finished round still goes into history and the leaderboard.
         // death-score-v1 (16 Dec 2026, user): so does a round that ended with a bot killing you, as with
@@ -379,7 +389,7 @@ export function createNativeGame(host, settings, callbacks, options, webFactory)
     }
     // replay-inplace-v1: Play again on the finished drill: native rebuilds it in place and answers "ready".
     const replayOf = replayDoc; replayDoc = null;
-    if (replayOf && api.replay && state === "idle" && sameRound(replayOf, doc)) {
+    if (!globalThis.__aimCoachRun && replayOf && api.replay && state === "idle" && sameRound(replayOf, doc)) {
       state = "loading";
       showLoadingSpawn(doc);
       report("Loading map, bots and effects", 0);
@@ -409,18 +419,20 @@ export function createNativeGame(host, settings, callbacks, options, webFactory)
       }
       // drill-locks-v1: the agent picker stays shut while a drill with a locked agent is loaded.
       globalThis.__aimDrillLock = doc?.rules?.lockAgent ? { agent: doc.rules.lockAgent } : null;
-      const r = await api.load(roundDoc(doc), brief, storageSnapshot());
+      const coachToken = globalThis.__aimCoachRun?.nativeToken;
+      const storage = storageSnapshot();
+      if (coachToken) {
+        brief = { ...brief, coachToken };
+        delete storage["al-workshop-loadout-v1"];
+      }
+      const r = await api.load(roundDoc(doc), brief, storage);
       if (!r || !r.ok) throw new Error(r?.msg || "native load failed");
       await done;
     } finally { signal?.removeEventListener("abort", abort); }
   }
 
   async function prepare(report, signal) {
-    if (!web && targetTask()) toWeb("Target Workshop plays on the web engine");
-    // web-spawners-v1 (18 Dec 2026): the native engine reads only "fixed" and "area" spawners; grid/slots drills
-    // (Grid shooting, 3x3 gridshot, 5x5 grid, Three-ball grid, Long-range micro-adjustments, Peek practice)
-    // failed with "Preparation failed". They play on the web engine, like Target Workshop.
-    if (!web && webOnlySpawners(doc)) toWeb("spawner kind the native engine does not read");
+    if (!web && !nativeSceneSupported(doc, globalThis.__aimSceneBrief?.())) toWeb("unsupported target or spawner");
     if (web) return web.engine.prepareScenario(report, signal);
     try {
       await prepareNative(report, signal);

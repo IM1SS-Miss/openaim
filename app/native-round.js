@@ -22,6 +22,7 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
   // run-replay-v1 (16 Dec 2026): the engine writes each finished round's inputs here (runFile in "result");
   // main.js uploads a top-10 one. A "watch" load plays a downloaded run back instead of the player.
   const RUN_DIR = path.join(app.getPath("userData"), "runs");
+  const coach = require("./native-coach.cjs").createNativeCoach(RUN_DIR, EXE);
   // odd-pcs-v1 (19 Dec 2026): the install folder can be read-only, so the engine's log and error text go here.
   const LOG_DIR = path.join(app.getPath("userData"), "engine-logs");
   const lastRuns = new Map(); // share code -> { file, at }
@@ -72,6 +73,7 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
   }
 
   function onMessage(m) {
+    coach.event(m);
     // studio-take-native-v1: copycat recording rows come every frame; log only the start.
     if (m.type === "studio-take") { if (m.reset) log("<- studio-take (recording started)"); toPage(m); return; }
     // round-record-v1: the per-shot data is large (replay ~100 KB); the log keeps counts only.
@@ -279,6 +281,7 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
     let settings = withLock(settingsOf(storage));
     // No `rank`: the doc already carries the picked (or the drill's own) enemy rank (rank-scene-v1).
     const msg = { type: "load", drill: { item, scene }, storage: settings };
+    coach.load(brief?.coachToken, code);
     // run-replay-v1: a Watch started for this drill plays the downloaded run, as the agent it was played with.
     watching = null;
     if (pendingWatch && pendingWatch.code === code.toLowerCase() && Date.now() - pendingWatch.at < 120000) {
@@ -331,6 +334,7 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
       if (engine && !inRound) stop("Collection changed");
     },
     runDir: RUN_DIR,
+    verifyCoach: coach.verify,
     lastRun: (code) => { const r = lastRuns.get(code); return r && Date.now() - r.at < 15 * 60000 ? r.file : null; },
     watch: (w) => { pendingWatch = { ...w, at: Date.now() }; },
     watching: () => watching,

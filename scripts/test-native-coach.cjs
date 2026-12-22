@@ -1,0 +1,136 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { createNativeCoach, summarizeNative } = require('../app/native-coach.cjs');
+const { resultFor } = require('../app/personal-coach-bridge.cjs');
+const { player, set, evidence } = require('./personal-coach-fixture.cjs');
+
+function recording(code, hits = 3) {
+  const doc = JSON.parse(set.scenes[code].doc);
+  const result = { time: 40, shots: 10, hits, ticks: 2, endReason: 'cleared' };
+  const run = { version: 1, shareCode: code, doc, result, events: [], rules: 2, agent: 'jett',
+    inputs: [[0,0,0,0,8], [0,0,0,0,0]] };
+  const ready = { type: 'ready', drill: code, map: doc.environment.map, settingsInvalid: [] };
+  const message = { ...result, type: 'result', drill: code, configuredDuration: 60 };
+  return { run, ready, message };
+}
+
+test('native run file must agree with host result, launch and counters, and can be consumed once', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'coach-round-'));
+  const code = set.items[0].shareCode;
+  const file = path.join(dir, 'run-' + code + '-100.json');
+  const { run, ready, message } = recording(code);
+  fs.writeFileSync(file, JSON.stringify(run));
+  t.after(() => { fs.unlinkSync(file); fs.rmdirSync(dir); });
+  const host = createNativeCoach(dir, __filename);
+  const report = { shareCode: code, watched: false, end: 'cleared', shots: 10, hits: 3, seconds: 40, eligible: true };
+  host.load('a', code);
+  host.event(ready);
+  host.event({ ...message, runFile: file });
+  assert.throws(() => host.verify('b', report));
+  assert.throws(() => host.verify('a', { ...report, shots: 11 }));
+  const verified = host.verify('a', report);
+  assert.equal(verified.evidence.weapon, 'vandal');
+  assert.ok(verified.evidence.nativeBuild);
+  assert.equal(verified.eligible, true);
+  assert.throws(() => host.verify('a', report));
+  for (const patch of [{ watch: {} }, { hits: 0 }, { drill: 'wrong' }, { configuredDuration: 15 }]) {
+    assert.equal(summarizeNative(run, { ...message, ...patch }, ready, code), null);
+  }
+  for (const event of [{ kind: 'equip', weapon: 'classic' }, { kind: 'timer', paused: true }]) {
+    assert.equal(summarizeNative({ ...run, events: [event] }, message, ready, code).eligible, false);
+  }
+  assert.equal(summarizeNative(run, { ...message, unranked: true }, ready, code).eligible, false);
+});
+
+function finish(p, plan, hits) {
+  const options = plan ? { planId: plan.id, index: plan.index } : {};
+  const l = p.act('launch', options);
+  const input = evidence(l);
+  const { run, ready, message } = recording(input.shareCode, hits);
+  const native = summarizeNative(run, message, ready, input.shareCode);
+  native.evidence.nativeBuild = 'test-build';
+  const result = resultFor(set, { ...input, ...native, engine: 'native' }, '1.6.2');
+  return p.act('finish', { ...options, token: l.token, result });
+}
+
+test('native assessment, practice, restore and retest retain engine identity and isolate Web results', () => {
+  const p = player();
+  p.act('start');
+  let v;
+  for (let i = 0; i < 8; i++) v = finish(p, null, i < 4 ? 3 : 8);
+  assert.equal(v.items[0].median, 30);
+  assert.match(v.items[0].diagnosis.scope, /原生/);
+  const plan = p.act('plan', { budgetMin: 1, tired: false }).plan;
+  assert.equal(finish(p, plan, 6).plan.runs[0].value, 60);
+  const backup = JSON.stringify(p.saved());
+  assert.ok(p.saved().rounds.every(r => r.source === 'native' && r.snapshot.engine === 'native' && !r.first));
+  const q = player(backup);
+  q.act('start', { retest: true });
+  for (let i = 0; i < 8; i++) v = finish(q, null, 6);
+  assert.equal(v.items[0].delta, 30);
+  const web = player(backup);
+  web.act('start', { retest: true });
+  const report = web.complete();
+  assert.equal(report.items[0].delta, null);
+  assert.match(report.items[0].issue, /条件不同/);
+});
+
+test('fixed and area workshop targets load natively while grid, slots and unsupported rules remain Web', async () => {
+  const { nativeSceneSupported } = await import('../app/site/local/native-game-bridge.mjs');
+  for (const kind of ['fixed', 'area']) {
+    const doc = structuredClone(require('../scenarios/native-' + kind + '-targets.json').scene.doc);
+    assert.ok(nativeSceneSupported(doc, { type: 'ball' }));
+    assert.ok(nativeSceneSupported(doc, { workshop: { type: 'ball' } }));
+    assert.equal(nativeSceneSupported({ ...doc, rules: { scoring: 'tracking' } }, { type: 'ball' }), false);
+    for (const other of ['grid', 'slots']) {
+      doc.spawners[0].kind = other;
+      assert.equal(nativeSceneSupported(doc, { type: 'basic' }), false);
+    }
+  }
+});
+
+test('coach bridge passes the bound token, ignores saved loadout and hands death back despite auto-restart', async t => {
+  const { createNativeGame, nativeEngineWanted } = await import('../app/site/local/native-game-bridge.mjs');
+  let listener, request, completed, restarts = 0;
+  const code = set.items[0].shareCode;
+  const api = {
+    onEvent(fn) { listener = fn; return () => {}; },
+    async load(doc, brief, storage) {
+      request = { doc, brief, storage };
+      listener({ type: 'ready', drill: code });
+      return { ok: true };
+    },
+    start() {}, replay() { restarts++; },
+  };
+  const storage = new Map([['aim-3d-engine-v1', 'native'], ['al-workshop-loadout-v1', 'custom']]);
+  const globals = {
+    window: { __aimDesktop: { native: api } },
+    document: { createElement: () => ({ style: {}, remove() {}, removeAttribute() {} }),
+      documentElement: { dataset: {} } },
+    localStorage: { getItem: k => storage.get(k), length: storage.size, key: i => [...storage.keys()][i] },
+    __aimCoachRun: { nativeToken: 'active' }, __aimSceneBrief: () => ({ shareCode: code, type: 'aim' }),
+    requestAnimationFrame: () => {},
+  };
+  Object.assign(globalThis, globals);
+  t.after(() => {
+    for (const k of [...Object.keys(globals), '__aimWatchedRound', '__aimDrillLock', '__aimDrillPreparation']) delete globalThis[k];
+  });
+  assert.ok(nativeEngineWanted());
+  const game = createNativeGame({ appendChild() {} }, {}, { onRoundComplete: c => { completed = c; } }, {},
+    () => assert.fail('unexpected fallback'));
+  game.engine.loadScene(JSON.parse(set.scenes[code].doc));
+  await game.engine.prepareScenario();
+  assert.equal(request.brief.coachToken, 'active');
+  assert.equal(request.storage['al-workshop-loadout-v1'], undefined);
+  assert.equal(storage.get('al-workshop-loadout-v1'), 'custom');
+  await game.engine.start();
+  listener({ type: 'result', drill: code, playerDied: true, shots: 10, hits: 5, time: 22 });
+  assert.equal(restarts, 0);
+  assert.equal(completed.native, true);
+  assert.equal(completed.hits, 5);
+  game.dispose();
+});

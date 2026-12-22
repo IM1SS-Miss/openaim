@@ -94,7 +94,9 @@ function matchesPractice(scene, snapshot) {
 }
 function matches(entry, scene, snapshot) {
   return approved(entry) && isDeepStrictEqual(scene, sceneRecord(entry)) &&
-    snapshot?.engine === 'web' && snapshot.weapon === entry.weapon &&
+    (snapshot?.engine === 'web' || (snapshot?.engine === 'native' &&
+      snapshot.rulesVersion?.startsWith('native-v1:') && snapshot.settingsVersion?.startsWith('native-v1:'))) &&
+    snapshot.weapon === entry.weapon &&
     snapshot.durationSec === entry.durationSec && snapshot.targetProfile === entry.targetProfile;
 }
 
@@ -130,4 +132,9 @@ function selectReviewed(set, entry, record) {
     durationSec: entry.durationSec, targetProfile: entry.targetProfile }, metric: entry.metric };
 }
 
-module.exports = { catalog, selectBaseline, matchesReview, practice, selectPractice, matchesPractice };
+function matchingEngine(result) {
+  if (result.engine === 'web') return !result.snapshot || result.snapshot.engine === 'web';
+  return result.engine === 'native' && result.snapshot?.engine === 'native' &&
+    result.snapshot.rulesVersion?.startsWith('native-v1:') && result.snapshot.settingsVersion?.startsWith('native-v1:');
+}
+module.exports = { catalog, selectBaseline, matchesReview, practice, selectPractice, matchesPractice, matchingEngine };

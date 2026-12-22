@@ -1,7 +1,7 @@
 const { isDeepStrictEqual: same } = require('node:util');
 const model = require('./personal-coach-model.cjs');
 const { review } = require('./personal-coach-review.cjs');
-const { practice, selectPractice, matchesPractice } = require('./personal-coach-scenes.cjs');
+const { practice, selectPractice, matchesPractice, matchingEngine } = require('./personal-coach-scenes.cjs');
 
 const check = (condition, message) => { if (!condition) throw new Error(message); };
 const goals = {
@@ -125,11 +125,11 @@ function apply(set, data, view, action, now) {
   check(now >= attempt.at, '系统时间早于本轮开始，请检查时间后重练');
   const e = action.result;
   check(e?.shareCode === scene.shareCode && e.sceneHash === scene.sceneHash && e.source === 'workshop' &&
-    e.engine === 'web' && e.watched === false && ['time','died','cleared'].includes(e.end) &&
+    matchingEngine(e) && e.watched === false && ['time','died','cleared'].includes(e.end) &&
     typeof e.id === 'string' && e.id.trim(), '未收到匹配的练习结算');
   const id = `coach-run:${e.id}`;
   check(!data.rounds.some(r => r.id === id), '重复的练习结算');
-  data.rounds.push({ id, source: 'web', createdAt: now, assessmentId: null, sceneId: scene.id, shareCode: scene.shareCode,
+  data.rounds.push({ id, source: e.engine, createdAt: now, assessmentId: null, sceneId: scene.id, shareCode: scene.shareCode,
     phase: 'practice', snapshot: e.snapshot ?? null, end: e.end, hits: e.hits ?? null, shots: e.shots ?? null,
     eligible: !!(e.eligible === true && e.snapshot?.stable && matchesPractice(scene, e.snapshot)), reportedAccuracy: null });
   Object.assign(attempt, { state: 'completed', roundId: id, at: now, seconds: e.seconds ?? null });

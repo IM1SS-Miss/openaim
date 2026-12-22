@@ -106,11 +106,13 @@ function shotMotion({ sampled, still, stillHits, releases, rolling }, shots, hit
   return result;
 }
 
-// Derive target identity from the actual Web scorer and the verified source.
+// Native evidence is supplied by the host's verified recording in main.js.
 function resultFor(set, input, build) {
   const { evidence, settings, ...result } = input;
   const entry = [...catalog, ...practice].find(x => x.reviewed && x.shareCode === result.shareCode);
-  if (!entry || !evidence) throw new Error('缺少 Web 训练证据');
+  const native = result.engine === 'native';
+  if (!entry || !evidence || (native && (!evidence.nativeBuild || !evidence.nativeRules)) ||
+      (!native && result.engine !== 'web')) throw new Error('缺少对应引擎的训练证据');
   const doc = JSON.parse(set.scenes[entry.shareCode].doc);
   if (evidence.map !== doc.environment.map || evidence.scenario !== doc.meta.id ||
       evidence.scoring !== doc.rules.scoring || evidence.actors !== doc.actors.length ||
@@ -120,11 +122,13 @@ function resultFor(set, input, build) {
     Number.isFinite(settings.sensitivity) && settings.sensitivity > 0 &&
     Number.isFinite(evidence.durationSec) && evidence.durationSec > 0 && evidence.weapon;
   const snapshot = observed ? {
-    engine: 'web', build, weapon: evidence.weapon, rulesVersion: `web-v1:${doc.schemaVersion}:${entry.sceneHash}`,
+    engine: result.engine, build: native ? build + '/' + evidence.nativeBuild : build, weapon: evidence.weapon,
+    rulesVersion: native ? `native-v1:${doc.schemaVersion}:${entry.sceneHash}:${evidence.nativeRules}` : `web-v1:${doc.schemaVersion}:${entry.sceneHash}`,
     targetProfile: entry.targetProfile, durationSec: evidence.durationSec, sensitivity: settings.sensitivity,
-    resolution: settings.resolution, crosshair: settings.crosshair, settingsVersion: `web-v1:${settings.display}`,
+    resolution: settings.resolution, crosshair: settings.crosshair, settingsVersion: `${result.engine}-v1:${settings.display}`,
     stable: settings.stable === true,
   } : null;
+  if (native) return { ...result, snapshot, motion: null, first: null };
   const motion = shotMotion(evidence.motion ?? {}, result.shots, result.hits);
   const f = evidence.first;
   let first = null;

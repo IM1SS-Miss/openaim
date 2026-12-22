@@ -387,7 +387,9 @@
     const info = node('div', null, 'guide');
     if (ongoing && next) info.append(node('b', `下一轮 · ${maps[next.ability]}  /  ${next.phase === 'warmup' ? '熟悉操作，不计分' : `计分 ${progress % 4}/3`}`));
     if (last) info.append(node('p', `上一轮${last.phase === 'warmup' ? '（熟悉）' : ''}：${last.issue || `命中 ${last.hits} / ${last.shots} 枪`}`, last.issue ? 'warning' : ''));
-    info.append(node('p', 'Web 引擎 · Vandal · 每轮限时 60 秒。每项先熟悉 1 轮，再测 3 轮。命中率 = 命中枪数 ÷ 总枪数。'));
+    const native = localStorage.getItem('aim-3d-engine-v1') === 'native' && window.__aimDesktop?.native;
+    info.append(node('p', (native ? '原生' : 'Web') + ' 引擎 · Vandal · 每轮限时 60 秒。每项先熟悉 1 轮，再测 3 轮。命中率 = 命中枪数 ÷ 总枪数。'));
+    if (native) info.append(node('p', '复测请与初测使用相同引擎。全程使用 Vandal，避免切枪、购买、使用技能或暂停计时。原生回合暂不提供移动首枪分析。'));
     if (!complete) info.append(node('p', '请先确认灵敏度、准星、分辨率和帧率稳定。结算后 5 秒自动进入下一项，也可立即继续或取消倒计时。中途退出需重练本轮。'));
     const grid = node('div', null, 'cards');
     const gaps = node('div', null, 'gaps');
@@ -424,7 +426,8 @@
       }
       const raw = localStorage.getItem(key);
       if (expected !== undefined && raw !== expected) throw new Error('本地记录已变化，请重新打开');
-      const data = await window.__aimDesktop.coachAssessment(raw, { type, id: view?.id, index: view?.progress, ...extra });
+      const data = await window.__aimDesktop.coachAssessment(raw, { type, id: view?.id, index: view?.progress,
+        engine: localStorage.getItem('aim-3d-engine-v1') === 'native' && window.__aimDesktop?.native ? 'native' : 'web', ...extra });
       if (raw !== localStorage.getItem(key)) throw new Error('本地记录已变化，请重新打开');
       if (type === 'clear') localStorage.removeItem(key);
       else if (type !== 'read' && (type !== 'launch' || extra.planId)) localStorage.setItem(key, data.raw);
@@ -505,15 +508,17 @@
     const start = Date.now();
     const matches = record => record?.shareCode === scene.shareCode && record.sceneHash === scene.sceneHash;
     const current = {
+      get nativeToken() { return bound ? token : undefined; },
       bindScene(brief) {
         if (bound || brief?.source !== 'workshop' || !matches(brief.workshop)) return;
         bound = true;
         return token;
       },
       capture(record, counters, launchToken) {
-        if (launchToken === token && matches(record) && !counters.native && counters.coach && !window.__aimWatchedRound) {
+        if (bound && launchToken === token && matches(record) && (counters.native || counters.coach) && !window.__aimWatchedRound) {
           raw = { id: record.id, seconds: counters.duration, hits: counters.hits, shots: counters.shots,
-            evidence: { ...counters.coach, rows: undefined, durationSec: counters.configuredDuration } };
+            engine: counters.native ? 'native' : 'web',
+            evidence: counters.native ? undefined : { ...counters.coach, rows: undefined, durationSec: counters.configuredDuration } };
         }
         return record;
       },
@@ -523,7 +528,8 @@
           const settings = { sensitivity: state.sensitivity?.value, crosshair: JSON.stringify(state.crosshair?.value ?? undefined),
             display: JSON.stringify(state.displaySettings?.value ?? undefined), resolution: `${innerWidth}×${innerHeight} @${devicePixelRatio}`,
             stable: state.settingsDirty?.value === false };
-          saving = run('finish', { token, id, index, planId, result: { ...raw, settings, source, eligible, engine: 'web', watched: false,
+          if (raw.engine === 'native') settings.display = JSON.stringify([settings.display, localStorage.getItem('aim-native-video-v1')]);
+          saving = run('finish', { token, id, index, planId, result: { ...raw, settings, source, eligible, watched: false,
             end: record.end, shareCode: record.shareCode, sceneHash: record.sceneHash } });
           saving.then(error => {
             if (!error) step = { ...resultStep(planId), motion: view.motion, saved: localStorage.getItem(key) };

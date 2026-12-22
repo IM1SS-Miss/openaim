@@ -830,6 +830,9 @@ ipcMain.handle("aim:coach:assessment", (event, raw, action) => {
   };
   if (action.type === "finish") {
     checkDrill(action.result.shareCode);
+    if (action.result.engine === "native") {
+      action.result = nativeRoundApi.verifyCoach(action.token, action.result);
+    }
     action.result = coachBridge.resultFor(trainingSet, action.result, app.getVersion());
   }
   const output = coachSessions.get(sender)({ ...trainingSet, available }, raw, action);

@@ -176,7 +176,7 @@ function validate(data) {
 // Use validated snapshots, never a persisted trendEligible flag.
 function trendKey(data, id, index) {
   const r = index ? index.rounds.get(id) : data.rounds.find(x => x.id === id);
-  if (!r || r.phase !== 'scored' || r.source !== 'web' || r.eligible !== true || !r.end ||
+  if (!r || r.phase !== 'scored' || !['web', 'native'].includes(r.source) || r.eligible !== true || !r.end ||
       !r.snapshot?.stable || accuracy(r).status !== 'observed') return null;
   const scene = index ? index.scenes.get(r.sceneId) : data.scenes.find(x => x.id === r.sceneId);
   const a = index ? index.assessments.get(r.assessmentId) : data.assessments.find(x => x.id === r.assessmentId);

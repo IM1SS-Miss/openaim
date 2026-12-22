@@ -1,6 +1,6 @@
 // Pure transitions: renderer commits the returned document in one localStorage write.
 const model = require('./personal-coach-model.cjs');
-const { catalog, selectBaseline, matchesReview } = require('./personal-coach-scenes.cjs');
+const { catalog, selectBaseline, matchesReview, matchingEngine } = require('./personal-coach-scenes.cjs');
 const { isDeepStrictEqual: same } = require('node:util');
 const { diagnose } = require('./personal-coach-diagnosis.cjs');
 const plan = require('./personal-coach-plan.cjs');
@@ -24,7 +24,7 @@ function reason(data, r) {
   return null;
 }
 function checkSequence(data, a, rows) {
-  check(rows.every((r, i) => r.end && r.source === 'web' && sequence[i]?.phase === r.phase &&
+  check(rows.every((r, i) => r.end && ['web', 'native'].includes(r.source) && sequence[i]?.phase === r.phase &&
     sequence[i].ability === data.scenes.find(s => s.id === r.sceneId)?.ability) &&
     (a.state === 'completed' ? rows.length === sequence.length : rows.length < sequence.length),
     '回合不完整或顺序异常，请重新初测');
@@ -162,18 +162,19 @@ function applyAction(set, data, action, now, index) {
       const known = data.scenes.find(s => s.id === scene.id);
       check(!known || same(known, scene), '本地场景版本不一致');
       if (action.type === 'launch') {
-        launch = { token: model.newId(), scene, conditions, index, id: a.id, phase: step.phase };
+        launch = { token: model.newId(), scene, conditions: { ...conditions, engine: action.engine === 'native' ? 'native' : 'web' },
+          index, id: a.id, phase: step.phase };
         break;
       }
       const e = action.result;
       check(e && e.shareCode === scene.shareCode && e.sceneHash === scene.sceneHash && e.source === 'workshop' &&
-        e.engine === 'web' && e.watched === false && ['time','died','cleared'].includes(e.end) && text(e.id), '未收到对应的 Web 训练结算，请重练本轮');
+        matchingEngine(e) && e.watched === false && ['time','died','cleared'].includes(e.end) && text(e.id), '未收到对应引擎的训练结算，请重练本轮');
       const id = `coach-run:${e.id}`;
       check(!data.rounds.some(r => r.id === id), '重复的回合结果');
       const snap = e.snapshot ?? null;
       const eligible = !!(e.eligible === true && snap?.stable && matchesReview(scene, snap));
       if (!known) data.scenes.push(scene);
-      data.rounds.push({ id, source: 'web', createdAt: now, assessmentId: a.id, sceneId: scene.id,
+      data.rounds.push({ id, source: e.engine, createdAt: now, assessmentId: a.id, sceneId: scene.id,
         shareCode: scene.shareCode, phase: step.phase, snapshot: snap, end: e.end, eligible,
         hits: e.hits ?? null, shots: e.shots ?? null, reportedAccuracy: null });
       if (rows().length === sequence.length) a.state = 'completed';

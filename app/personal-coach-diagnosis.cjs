@@ -63,7 +63,7 @@ function diagnose(data, assessment, entry, issue, config = rules) {
   return {
     record, rows, title: dropping ? '多轮低于个人基线' : '多轮未命中过半',
     basis: `${count}/3 轮符合，${count === 3 ? '仅覆盖一次评估中的三轮' : '有一轮未达到提示条件'}。`,
-    scope: `场景 v${sceneVersion} · ${difficulty} · Web · ${weapon} · ${durationSec} 秒 · 灵敏度 ${sensitivity}`,
+    scope: `场景 v${sceneVersion} · ${difficulty} · ${current[0].source === 'native' ? '原生' : 'Web'} · ${weapon} · ${durationSec} 秒 · 灵敏度 ${sensitivity}`,
     alternative: '目标出现顺序、开火节奏或当日状态都可能影响命中率，仅凭枪数无法确定原因。',
     threshold: `规则 v${version}（待校准）· 每轮至少 ${minShots} 枪，3 轮中至少 ${minRepeats} 轮符合。`,
   };

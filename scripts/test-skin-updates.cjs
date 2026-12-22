@@ -416,6 +416,7 @@ test("idle native engine picks up Collection changes and an old exit cannot clos
       socket.emit("data",'{"type":"hello"}\n');
       return child;
     }},
+    "./native-coach.cjs":require("../app/native-coach.cjs"),
     "./custom-skins.js":{current:()=>({env})}
   };
   const module={exports:{}};
