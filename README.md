@@ -1,6 +1,6 @@
 # openVaim Coach · DeepSeek 与玩家创意工坊
 
-[下载 Windows x64 安装包](https://media.githubusercontent.com/media/guigui0135/openaim/codex/coach-workshop-downloads/openVaim-Coach-Setup.exe) · [校验值](SHA256SUMS.txt) · [源码和使用说明](https://github.com/guigui0135/openaim/blob/codex/coach-workshop-sync/INTEGRATION_GUIDE.md)
+[下载 Windows x64 安装包](https://media.githubusercontent.com/media/IM1SS-Miss/openaim/codex/coach-workshop-downloads/openVaim-Coach-Setup.exe) · [校验值](SHA256SUMS.txt) · [源码和使用说明](https://github.com/IM1SS-Miss/openaim/blob/codex/coach-workshop-sync/INTEGRATION_GUIDE.md)
 
 此版本沿用 1.6.2 资源和中文输入法修复。新增全屏 AI 对话、训练摘要预览、单项目分析和统一的地图与小球目录。工坊支持按评分、本周游玩人数和累计次数排序。爱收徒玩家作品须在官网登录游玩，或导入已有的场景文件。
 
