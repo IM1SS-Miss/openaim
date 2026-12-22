@@ -1,15 +1,48 @@
 const { catalog, practice } = require('./personal-coach-scenes.cjs');
 
+// Serialized into both Web scorers. Keep this closure independent of Node and the DOM.
+function motionCounter() {
+  let sampled = 0, still = 0, stillHits = 0, releases = 0, rolling = 0;
+  let lastTick, movingInput = false, pending = false;
+  return {
+    frame(state, input) {
+      const v = state.player?.velocity;
+      const valid = Number.isSafeInteger(state.tick) && Number.isFinite(v?.x) && Number.isFinite(v?.y) &&
+        Number.isFinite(input.strafe) && Number.isFinite(input.forward);
+      const neutral = valid && input.strafe === 0 && input.forward === 0;
+      // A reversal, interrupted sequence or resumed movement cancels a pending first shot.
+      pending = neutral && state.tick === lastTick + 1 && (pending || movingInput);
+      movingInput = valid && !neutral && (v.x !== 0 || v.y !== 0);
+      lastTick = valid ? state.tick : undefined;
+    },
+    shot(event, state, hit) {
+      const v = state.player?.velocity;
+      if (Number.isSafeInteger(event.tick) && event.tick === state.tick &&
+          Number.isFinite(v?.x) && Number.isFinite(v?.y)) {
+        sampled++;
+        const stopped = v.x === 0 && v.y === 0;
+        if (stopped) { still++; if (hit) stillHits++; }
+        if (pending) { releases++; if (!stopped) rolling++; }
+      }
+      pending = false;
+    },
+    summary() { return { sampled, still, stillHits, releases, rolling }; },
+  };
+}
+
 // Adapt both copies at serve time. If an upstream anchor moves, leave gameplay intact.
 // The Web scorer runs either in the page or a Worker. Keep its evidence on the
 // internal completion callback, never on the workshop record returned by Ll.
 const engineHooks = [
-  ['function av(e){', 'function av(e){let coachWeapon=null;'],
+  ['function av(e){', `function av(e){const newMotion=(${motionCounter});let coachWeapon=null,coachMotion=newMotion();`],
+  ['observe(E,y,_){p=E.tick,m(E,_);', 'observe(E,y,_){p=E.tick,m(E,_);coachMotion.frame(E,_);'],
   ['l.shots++;const _=E.hitActorId',
     'l.shots++;const gun=y.player?.weapon??e.rules.weapon;coachWeapon=coachWeapon&&coachWeapon!==gun?"mixed":gun;const _=E.hitActorId'],
-  ['reset(){l=yi(),', 'reset(){coachWeapon=null;l=yi(),'],
+  ['if(_&&(l.hits++,t.get(_.templateId)',
+    'coachMotion.shot(E,y,_);if(_&&(l.hits++,t.get(_.templateId)'],
+  ['reset(){l=yi(),', 'reset(){coachWeapon=null;coachMotion=newMotion();l=yi(),'],
   ['result(){return{...l,killLog:',
-    'coach(){return {weapon:coachWeapon,map:e.environment?.map,scenario:e.meta?.id,scoring:s,actors:e.actors.length,spawners:e.spawners?.length}},result(){return{...l,killLog:'],
+    'coach(){return {motion:coachMotion.summary(),weapon:coachWeapon,map:e.environment?.map,scenario:e.meta?.id,scoring:s,actors:e.actors.length,spawners:e.spawners?.length}},result(){return{...l,killLog:'],
   ['?.(Ve.result(),{endReason:F', '?.({...Ve.result(),coach:Ve.coach()},{endReason:F'],
   ['function me(G,ge=null,qe=null){',
     'let coachToken;function me(G,ge=null,qe=null){coachToken=globalThis.__aimCoachRun?.bindScene(qe);'],
@@ -28,6 +61,20 @@ function adaptEngine(source) {
 function adaptView(source) {
   const anchor = 'window.dispatchEvent(new CustomEvent("aim-local-result",';
   return source.replace(anchor, 'globalThis.__aimCoachRun?.settle(record,state,source,eligible);' + anchor);
+}
+
+// Keep only aggregate counts for this results screen. Never infer input timing or
+// accuracy recovery from a velocity sample at the end of a simulation tick.
+function shotMotion({ sampled, still, stillHits, releases, rolling }, shots, hits) {
+  if (![sampled, still, stillHits, shots, hits].every(x => Number.isSafeInteger(x) && x >= 0) ||
+      !shots || sampled !== shots || still > shots || stillHits > still ||
+      stillHits > hits || hits - stillHits > shots - still) return null;
+  const result = { still, stillHits, moving: shots - still, movingHits: hits - stillHits };
+  if (Number.isSafeInteger(releases) && releases > 0 && Number.isSafeInteger(rolling) &&
+      rolling >= 0 && rolling <= releases && rolling <= result.moving && releases - rolling <= still) {
+    result.firstShots = { releases, rolling };
+  }
+  return result;
 }
 
 // Derive target identity from the actual Web scorer and the verified source.
@@ -49,6 +96,6 @@ function resultFor(set, input, build) {
     resolution: settings.resolution, crosshair: settings.crosshair, settingsVersion: `web-v1:${settings.display}`,
     stable: settings.stable === true,
   } : null;
-  return { ...result, snapshot };
+  return { ...result, snapshot, motion: shotMotion(evidence.motion ?? {}, result.shots, result.hits) };
 }
 module.exports = { adaptEngine, adaptView, resultFor };

@@ -416,6 +416,17 @@
     } finally { busy = false; }
   }
 
+  function motionSummary({ still, stillHits, moving, movingHits, firstShots }) {
+    const rate = (hits, shots) => shots ? hits + '/' + shots : '未开枪';
+    const box = node('div', null, 'coach-motion');
+    box.append(node('b', '开枪时的水平移动 · 命中/枪数'),
+      node('span', '速度为零 ' + rate(stillHits, still)),
+      node('span', '移动中 ' + rate(movingHits, moving)));
+    if (firstShots) box.append(node('span', `移动输入归零后，${firstShots.releases} 次首枪中有 ${firstShots.rolling} 次仍在移动`));
+    box.title = '按开枪所在模拟帧的水平速度分组。输入归零后只计再次移动前的第一枪。无法判断实际松键时机或射击精度是否已恢复。';
+    return box;
+  }
+
   function resultStep(planId) {
     if (planId) return view.plan.closed ? { label: '查看复盘' } :
       { label: '下一项', detail: `练习 ${view.plan.index + 1}/${view.plan.rounds}`, next: { planId, index: view.plan.index } };
@@ -461,7 +472,7 @@
   function launch({ token, scene, index, id, planId }) {
     const lobby = window.__aimLobby;
     if (!lobby?.ready() || window.__aimPlaylist?.live) throw new Error('请先结束训练列表并返回大厅');
-    let raw, seen = false, bound = false, saving, step, advance, control, resultActions, auto;
+    let raw, seen = false, bound = false, saving, step, advance, control, resultActions, auto, motion;
     const start = Date.now();
     const matches = record => record?.shareCode === scene.shareCode && record.sceneHash === scene.sceneHash;
     const current = {
@@ -486,7 +497,7 @@
           saving = run('finish', { token, id, index, planId, result: { ...raw, settings, source, eligible, engine: 'web', watched: false,
             end: record.end, shareCode: record.shareCode, sceneHash: record.sceneHash } });
           saving.then(error => {
-            if (!error) step = { ...resultStep(planId), saved: localStorage.getItem(key) };
+            if (!error) step = { ...resultStep(planId), motion: view.motion, saved: localStorage.getItem(key) };
           });
           delete window.__aimCoachRun;
         } catch { saving = Promise.resolve('设置读取失败，请重练本轮'); }
@@ -516,6 +527,10 @@
           }, 'coach-next');
           if (step.detail) control.append(node('small', step.detail));
           again.after(control);
+          if (step.motion) {
+            motion = motionSummary(step.motion);
+            again.before(motion);
+          }
           if (!planId && step.next) auto = countdown(actions, control, step.saved);
         }
       }
@@ -523,6 +538,7 @@
       if (resultActions && resultActions !== actions) {
         auto?.stop();
         control.remove();
+        motion?.remove();
       } else auto?.tick();
       if (actions) return;
       if (playing || !lobby.ready() || (!seen && !saving && Date.now() - start < 30000)) return;

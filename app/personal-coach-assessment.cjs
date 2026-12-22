@@ -165,6 +165,9 @@ function transition(set, raw, action, now = Date.now()) {
     default: throw new Error('未知评估操作');
   }
   const view = report(data, a);
+  if (action.type === 'finish' && data.rounds.at(-1)?.eligible && action.result.motion) {
+    view.motion = action.result.motion;
+  }
   // Save evidence links in the same write as the final round. Old reports are
   // recomputed on read without modifying history or trusting imported text.
   if (action.type === 'finish' && !action.planId && a.state === 'completed') {

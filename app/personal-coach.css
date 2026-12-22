@@ -100,3 +100,9 @@ html[data-aim-local]:not(#es) body .al-result-overlay .al-run-actions > button.c
   #aim-coach .coach-drill { grid-template-columns: 1fr; gap: 10px; }
   #aim-coach .coach-cover { min-height: 100px; }
 }
+.al-result-overlay .coach-motion {
+  display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 3px 10px;
+  padding: 7px 8px; background: #17292f; color: #eefbf9; text-align: center;
+  font: 600 13px/1.4 'Microsoft YaHei UI', sans-serif; font-variant-numeric: tabular-nums;
+}
+.al-result-overlay .coach-motion b { flex-basis: 100%; color: #83e3ca; font-weight: 600; }
