@@ -1,5 +1,6 @@
 #include "av/platform/window.hpp"
 #include "av/core/log.hpp"
+#include <imm.h>
 
 #include <algorithm>
 #include <array>
@@ -53,7 +54,8 @@ MONITORINFO get_monitor(std::optional<unsigned> index)
 
 }
 
-Window::Window(const WindowOptions& options) : no_activate_(options.no_activate)
+Window::Window(const WindowOptions& options)
+    : no_activate_(options.no_activate), gameplay_only_(options.gameplay_only)
 {
     // dpi-locked-v1 (18 Dec 2026): a player's engine quit at start with "SetProcessDpiAwarenessContext: Access is
     // denied": Windows had already fixed the process DPI mode (exe Compatibility > high DPI override, or a shim).
@@ -95,6 +97,12 @@ Window::Window(const WindowOptions& options) : no_activate_(options.no_activate)
                               nullptr, instance, this);
     if (!handle_) {
         window_error("CreateWindowExW");
+    }
+    if (gameplay_only_) {
+        // The host can show this hidden window many times. Detach its default
+        // input context before the first activation. Never change the layout
+        // or open/conversion status shared by other windows.
+        ImmAssociateContext(handle_, nullptr);
     }
     if (options.hidden) {
         return;
@@ -149,6 +157,16 @@ LRESULT CALLBACK Window::procedure(HWND window, UINT message, WPARAM wp, LPARAM 
     const auto self = reinterpret_cast<Window*>(GetWindowLongPtrW(window, GWLP_USERDATA));
     if (self) {
         switch (message) {
+        case WM_INPUTLANGCHANGE:
+        case WM_SETFOCUS:
+            if (self->gameplay_only_) {
+                // Switching input methods or returning from the lobby can
+                // associate a context again. Keep physical movement keys free.
+                const auto result = DefWindowProcW(window, message, wp, lp);
+                ImmAssociateContext(window, nullptr);
+                return result;
+            }
+            break;
         case WM_CLOSE:
             self->closed_ = true;
             return 0;

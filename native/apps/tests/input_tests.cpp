@@ -1,6 +1,7 @@
 #include "av/input/raw_input.hpp"
 
 #include <doctest/doctest.h>
+#include <imm.h>
 
 #include <algorithm>
 #include <array>
@@ -38,6 +39,30 @@ TEST_CASE("Raw input releases mouse clipping on focus loss and minimize")
     clip.on_window_message(WM_SIZE, SIZE_MINIMIZED, record_clip);
     CHECK_FALSE(mouse_clipped);
     CHECK(clip_calls == 4);
+}
+
+TEST_CASE("Round window keeps IME detached on focus and language changes")
+{
+    av::WindowOptions options;
+    options.hidden = true;
+    av::Window normal(options);
+    options.gameplay_only = true;
+    av::Window game(options);
+    const auto context = [](HWND hwnd) {
+        const auto value = ImmGetContext(hwnd);
+        if (value) ImmReleaseContext(hwnd, value);
+        return value;
+    };
+    const auto previous = context(normal.handle());
+    CHECK(context(game.handle()) == nullptr);
+    for (const auto message : {WM_SETFOCUS, WM_INPUTLANGCHANGE}) {
+        // Simulate a new default context without switching the user's layout.
+        ImmAssociateContextEx(game.handle(), nullptr, IACE_DEFAULT);
+        SendMessageW(game.handle(), message, 0, message == WM_INPUTLANGCHANGE
+            ? reinterpret_cast<LPARAM>(GetKeyboardLayout(0)) : 0);
+        CHECK(context(game.handle()) == nullptr);
+        CHECK(context(normal.handle()) == previous);
+    }
 }
 
 TEST_CASE("Buffered raw input preserves 64-bit counts and timestamped edges")
@@ -85,7 +110,10 @@ TEST_CASE("Keys are read by position, whatever the keyboard layout")
     constexpr Key keys[]{{0x11, 0, 'Z', 'W'}, {0x1E, 0, 'Q', 'A'}, {0x10, 0, 'A', 'Q'}, {0x2C, 0, 'W', 'Z'},
         {0x27, 0, 'M', VK_OEM_1}, {0x32, 0, VK_OEM_COMMA, 'M'}, {0x1F, 0, 'S', 'S'}, {0x02, 0, '1', '1'},
         {0x56, 0, VK_OEM_102, VK_OEM_102}, {0x35, RI_KEY_E0, VK_DIVIDE, VK_DIVIDE}, {0x39, 0, VK_SPACE, VK_SPACE},
-        {0x2A, 0, VK_SHIFT, VK_LSHIFT}, {0x48, RI_KEY_E0, VK_UP, VK_UP}};
+        {0x2A, 0, VK_SHIFT, VK_LSHIFT}, {0x36, 0, VK_SHIFT, VK_RSHIFT},
+        {0x11, 0, VK_PROCESSKEY, 'W'}, {0x1E, 0, VK_PROCESSKEY, 'A'},
+        {0x1F, 0, VK_PROCESSKEY, 'S'}, {0x20, 0, VK_PROCESSKEY, 'D'},
+        {0x48, RI_KEY_E0, VK_UP, VK_UP}};
     av::RawInput input(nullptr);
     for (const auto& key : keys) {
         for (const bool up : {false, true}) {

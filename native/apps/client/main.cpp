@@ -12,6 +12,7 @@
 #include "av/sim/studio.hpp"
 
 #include <shellapi.h>
+#include <imm.h>
 #include <shobjidl.h>
 
 #include <algorithm>
@@ -414,6 +415,7 @@ Options parse(int argc, wchar_t** argv)
         result.window.borderless = true;
         result.window.hidden = true;
         result.window.no_activate = false;
+        result.window.gameplay_only = true;
         // Moved onto the owner window's monitor each time the round is shown.
         if (!monitor_specified) result.window.monitor = 1;
         result.frames = 0;
@@ -540,6 +542,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             throw std::runtime_error("CommandLineToArgvW failed");
         }
         auto options = aimval::parse(argc, argv.get());
+        if (options.window.gameplay_only) {
+            // This thread only owns the native round. Do this before creating
+            // its first window. The separate lobby still accepts Chinese text.
+            const auto disabled = ImmDisableIME(GetCurrentThreadId());
+            av::log(disabled ? av::LogLevel::info : av::LogLevel::warning,
+                disabled ? "Round thread IME disabled" : "Using window-only IME isolation");
+        }
         if (options.script) {
             av::set_capture_log_errors(true);
         }

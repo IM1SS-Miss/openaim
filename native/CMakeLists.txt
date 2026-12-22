@@ -87,6 +87,7 @@ target_sources(av_sim PRIVATE
 
 if(NOT AIMVAL_HEADLESS)
     aimval_module(platform engine/platform av_core)
+    target_link_libraries(av_platform PRIVATE imm32)
     aimval_module(input engine/input av_core)
     target_link_libraries(av_input PUBLIC av_platform PRIVATE comctl32)
     aimval_module(assets engine/assets av_core fastgltf::fastgltf meshoptimizer::meshoptimizer)

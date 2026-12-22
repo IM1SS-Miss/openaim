@@ -19,6 +19,8 @@ struct WindowOptions {
     bool borderless{true};
     bool no_activate{};
     bool hidden{};
+    // Only for the round-only client. Text entry lives in the Electron host.
+    bool gameplay_only{};
 };
 
 class Window {
@@ -36,6 +38,7 @@ private:
     static LRESULT CALLBACK procedure(HWND window, UINT message, WPARAM wp, LPARAM lp);
     HWND handle_{};
     bool no_activate_{};
+    bool gameplay_only_{};
     bool closed_{};
 };
 
