@@ -211,6 +211,8 @@
     const selected=weapon==='sheriff'&&window.__aimSheriffSkin?.startsWith('kuronami-sheriff-'),settings=audio?.settings?.current,muted=settings&&(settings.enabled===false||settings.volume<=0),rewound=seconds<sheriffActionSeconds;
     if(!selected||phase!=='running'||muted||rewound){stopSheriffActions();sheriffActionWeapon=null;sheriffActionEquip=null;sheriffActionReload=null;sheriffActionInspect=null;sheriffActionSeconds=seconds;return;}
     const entering=sheriffActionWeapon!==weapon,reloading=reloadSince!=null&&reloadSince>=0;
+    if(!reloading&&sheriffActionReload!=null&&sheriffActionVoices.has('reload')&&
+       seconds-(sheriffActionSeconds-sheriffActionReload)<2.25)stopSheriffActions();
     const inspect=(events||[]).filter(e=>e.inspect&&e.at<=seconds).at(-1)?.at??null;
     if(equipAt!=null&&(entering||sheriffActionEquip!==equipAt)){stopSheriffActions();playSheriffAction('equip',audio,Math.max(0,seconds-equipAt));}
     if(reloading&&(entering||sheriffActionReload==null||reloadSince<sheriffActionReload-.0001)){stopSheriffActions();playSheriffAction('reload',audio,reloadSince);}
@@ -247,16 +249,16 @@
   function stopRifleActions(){stopRifleAction('equip');stopRifleAction('reload');stopRifleAction('inspect');}
   function playRifleAction(folder,name,audio,elapsed,action=name){const buffer=window.__aimVandalAudio?.buffer(folder,action)??rifleBuffers.get(folder+'/'+action);if(!buffer){rifleReady(folder);return false;}if(elapsed<0||elapsed>=buffer.duration)return true;const output=audio?.ensure();if(!output)return true;
     stopRifleAction(name);const source=output.context.createBufferSource(),gain=output.context.createGain();source.__aimSlot='rifle-'+folder+'-'+action;source.buffer=buffer;gain.gain.value=.8;source.connect(gain);gain.connect(output.master);const voice={source,gain,folder};rifleVoices.set(name,voice);source.onended=()=>{if(rifleVoices.get(name)===voice)rifleVoices.delete(name);source.disconnect();gain.disconnect();};source.start(0,elapsed);return true;}
-  let rifleWeapon=null,rifleSoundPack=null,rifleEquip=null,rifleReloadStart=null,rifleReloadLast=null,rifleInspect=-Infinity,rifleSeconds=-Infinity;
+  let rifleWeapon=null,rifleSoundPack=null,rifleEquip=null,rifleReloadStart=null,rifleInspect=-Infinity,rifleSeconds=-Infinity;
   function updateRifleActions(weapon,seconds,equipAt,reloadSince,audio,phase='running',events=null,ads=0,equipRate=1){
     const folder=rifleFolder(weapon),settings=audio?.settings?.current,muted=settings&&(settings.enabled===false||settings.volume<=0),rewound=seconds<rifleSeconds;
     rifleSeconds=seconds;
-    if(!folder||phase!=='running'||muted||rewound){stopRifleActions();rifleWeapon=rifleSoundPack=null;rifleEquip=null;rifleReloadStart=null;rifleReloadLast=null;rifleInspect=-Infinity;return;}
-    if(weapon!==rifleWeapon||folder!==rifleSoundPack){stopRifleActions();rifleWeapon=weapon;rifleSoundPack=folder;rifleEquip=null;rifleReloadStart=null;rifleReloadLast=null;rifleInspect=-Infinity;}
+    if(!folder||phase!=='running'||muted||rewound){stopRifleActions();rifleWeapon=rifleSoundPack=null;rifleEquip=null;rifleReloadStart=null;rifleInspect=-Infinity;return;}
+    if(weapon!==rifleWeapon||folder!==rifleSoundPack){stopRifleActions();rifleWeapon=weapon;rifleSoundPack=folder;rifleEquip=null;rifleReloadStart=null;rifleInspect=-Infinity;}
     const reloading=reloadSince!=null&&reloadSince>=0;
     // Reload cleared before it was done (fired, cancelled): cut the sound. A finished reload keeps its tail.
-    if(!reloading&&rifleReloadLast!=null&&rifleReloadLast<RIFLE_RELOAD_TIME[weapon]*.94)stopRifleAction('reload');
-    if(!reloading){rifleReloadStart=null;rifleReloadLast=null;}
+    if(!reloading&&rifleReloadStart!=null&&seconds-rifleReloadStart<RIFLE_RELOAD_TIME[weapon])stopRifleAction('reload');
+    if(!reloading)rifleReloadStart=null;
     if(equipAt!=null&&equipAt!==rifleEquip){
       stopRifleActions();
       const fast=weapon==='vandal'&&equipRate>1;
@@ -269,7 +271,7 @@
         if(playRifleAction(folder,'inspect',audio,seconds-event.at)){rifleInspect=event.at;stopRifleAction('equip');}
       }
     }
-    if(reloading){const start=seconds-reloadSince;rifleReloadLast=reloadSince;
+    if(reloading){const start=seconds-reloadSince;
       if(folder!=='primordium-vandal'&&(rifleReloadStart==null||Math.abs(start-rifleReloadStart)>.02)){stopRifleAction('equip');if(playRifleAction(folder,'reload',audio,reloadSince))rifleReloadStart=start;}}
     if(folder==='legion-vandal'){
       const event=events?.at(-1);
@@ -284,6 +286,14 @@
     if(folder==='ayakashi-phantom'){if(reloading)stopRifleAction('inspect');else{const inspect=(events||[]).filter(e=>e.inspect&&e.at<=seconds).at(-1)?.at??null;if(inspect!=null&&inspect!==rifleInspect){stopRifleAction('inspect');if(playRifleAction(folder,'inspect',audio,seconds-inspect))rifleInspect=inspect;}}}
   }
   addEventListener('pagehide',stopRifleActions);
+  function resetWeaponActions(){
+    stopRifleActions();
+    stopSheriffActions();
+    rifleWeapon=rifleSoundPack=rifleEquip=rifleReloadStart=null;
+    rifleInspect=rifleSeconds=-Infinity;
+    sheriffActionWeapon=sheriffActionEquip=sheriffActionReload=sheriffActionInspect=null;
+    sheriffActionSeconds=-Infinity;
+  }
   function play(id, ctx, destination, isKill, buffer, volume) {
     if (!buffer) return false;
     const source = ctx.createBufferSource(), gain = ctx.createGain();
@@ -317,7 +327,7 @@
   window.__aimLocalAudio = {
     playWallSpray,
     get ready(){return prepareSelectedAudio();},
-    warmGuardian,updateGuardian,stopGuardian,updateKuronamiSheriff,updateRifleActions,stopRifleActions,
+    warmGuardian,updateGuardian,stopGuardian,updateKuronamiSheriff,updateRifleActions,stopRifleActions,resetWeaponActions,
     rifleInfo:()=>({folders:{vandal:rifleFolder('vandal'),phantom:rifleFolder('phantom'),operator:rifleFolder('operator')},loaded:[...rifleBuffers.keys()],voices:[...rifleVoices].map(([name,v])=>v.folder+'/'+name)}),
     updateChampions:(...args)=>championsActions.then(m=>m.update(...args)),stopChampions:()=>championsActions.then(m=>m.stopAll()),
     guardianInfo:()=>({loaded:[...guardianBuffers.keys()],voices:guardianVoices.size,actions:[...guardianActions.keys()]}),
