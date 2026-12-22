@@ -60,18 +60,18 @@ function adjust(data, view, point, sessions, due) {
   return choice('保持', '需要连续两轮达标且自评动作稳定，先保持当前节奏。', latest.pace);
 }
 
-function review(data, view, now, report) {
+function review(data, view, now, report, lookup) {
   const root = view.baselineId ?? view.id;
   const series = data.assessments.filter(a => a.state === 'completed' && (a.baselineId ?? a.id) === root);
   const points = series.map(a => trend(a.id === view.id ? view : report(a)));
   // A diagnosis can contain both initial and retest rounds. The final evidence round owns the plan.
-  const rounds = new Map(data.rounds.map(r => [r.id, r]));
+  const rounds = lookup.rounds;
   const owner = new Map(data.diagnoses.map(d => [d.id, rounds.get(d.roundIds.at(-1)).assessmentId]));
   const periods = new Map(series.map(a => [a.id, []]));
   for (const p of data.plans) {
     const group = periods.get(owner.get(p.diagnosisId));
     if (group && p.version === 2) {
-      const session = summary(data, p);
+      const session = summary(data, p, lookup);
       if (session.closed) group.push(session);
     }
   }

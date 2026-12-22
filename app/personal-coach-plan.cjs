@@ -41,18 +41,18 @@ function recommendation(set, view) {
   return { message: '暂无匹配的已审核练习，请还原本地场景和规则，检查是否有同码副本。' };
 }
 
-function summary(data, p) {
+function summary(data, p, lookup) {
   if (p?.version !== 2) return null;
-  const scene = data.scenes.find(s => s.id === p.sceneId);
+  const scene = lookup ? lookup.scenes.get(p.sceneId) : data.scenes.find(s => s.id === p.sceneId);
   const entry = practice.find(e => e.shareCode === scene.shareCode);
-  const history = data.completions.filter(c => c.planId === p.id);
+  const history = lookup ? lookup.byPlan.get(p.id) ?? [] : data.completions.filter(c => c.planId === p.id);
   let slot = 0;
   const runs = [];
   for (const c of history) {
     if (c.state === 'interrupted') continue;
     slot++;
     if (c.state === 'skipped') continue;
-    const r = data.rounds.find(x => x.id === c.roundId);
+    const r = lookup ? lookup.rounds.get(c.roundId) : data.rounds.find(x => x.id === c.roundId);
     const issue = r.shots === 0 ? '未开枪' : model.accuracy(r).value === null ? '枪数缺失' :
       !r.eligible || !r.snapshot?.stable || !matchesPractice(scene, r.snapshot) ? '训练条件不符' : null;
     runs.push({ slot, id: r.id, hits: r.hits, shots: r.shots, seconds: c.seconds, end: r.end, pace: c.pace,

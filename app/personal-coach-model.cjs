@@ -71,6 +71,7 @@ function validate(data) {
       requireValid(base.baselineId === null && base.state === 'completed' && base.startedAt < a.startedAt, 'baseline');
     }
   }
+  const completedScores = new Set();
   for (const r of data.rounds) {
     fields(r, { id: text, source: oneOf('web', 'native', 'legacy'), createdAt: nullable(count),
       assessmentId: nullable(ref('assessments')), sceneId: nullable(ref('scenes')), shareCode: text,
@@ -96,19 +97,22 @@ function validate(data) {
       if (r.assessmentId !== null) requireValid(r.createdAt >= byId.assessments.get(r.assessmentId).startedAt, 'round time');
     }
     accuracy(r);
+    if (r.phase === 'scored' && byId.assessments.get(r.assessmentId).state === 'completed') {
+      requireValid(r.end !== null, 'unfinished assessment');
+      completedScores.add(r.assessmentId);
+    }
   }
   for (const a of data.assessments) {
     if (a.state === 'completed') {
-      const scored = data.rounds.filter(r => r.phase === 'scored' && r.assessmentId === a.id);
-      requireValid(scored.length > 0 && scored.every(r => r.end !== null), 'unfinished assessment');
+      requireValid(completedScores.has(a.id), 'unfinished assessment');
     }
   }
   for (const d of data.diagnoses) {
     fields(d, { id: text, ruleVersion: text, metric: oneOf('accuracy'), confidence: oneOf('low', 'medium', 'high'),
       observation: text, explanation: text, verify: text, roundIds: ids => Array.isArray(ids) && ids.length > 0 &&
         new Set(ids).size === ids.length && ids.every(ref('rounds')) });
-    const key = trendKey(data, d.roundIds[0]);
-    requireValid(key && d.roundIds.every(id => equal(key, trendKey(data, id))), 'diagnosis evidence');
+    const key = trendKey(data, d.roundIds[0], byId);
+    requireValid(key && d.roundIds.every(id => equal(key, trendKey(data, id, byId))), 'diagnosis evidence');
     requireValid(d.roundIds.length > 1 || d.confidence === 'low', 'single round confidence');
   }
   for (const p of data.plans) {
@@ -170,19 +174,39 @@ function validate(data) {
 }
 
 // Use validated snapshots, never a persisted trendEligible flag.
-function trendKey(data, id) {
-  const r = data.rounds.find(x => x.id === id);
+function trendKey(data, id, index) {
+  const r = index ? index.rounds.get(id) : data.rounds.find(x => x.id === id);
   if (!r || r.phase !== 'scored' || r.source !== 'web' || r.eligible !== true || !r.end ||
       !r.snapshot?.stable || accuracy(r).status !== 'observed') return null;
-  const scene = data.scenes.find(x => x.id === r.sceneId);
-  const a = data.assessments.find(x => x.id === r.assessmentId);
+  const scene = index ? index.scenes.get(r.sceneId) : data.scenes.find(x => x.id === r.sceneId);
+  const a = index ? index.assessments.get(r.assessmentId) : data.assessments.find(x => x.id === r.assessmentId);
   if (!scene?.reviewed || a?.state !== 'completed') return null;
   return { baseline: a.baselineId ?? a.id, protocol: a.protocolVersion, scene, snapshot: r.snapshot,
     metric: 'accuracy', version: 1 };
 }
-function comparable(data, left, right) {
-  const key = trendKey(data, left);
-  return key !== null && equal(key, trendKey(data, right));
+function comparable(data, left, right, index) {
+  const key = trendKey(data, left, index);
+  return key !== null && equal(key, trendKey(data, right, index));
+}
+
+// Build after the last mutation. Never share indexes between player sessions,
+// reads, or restored backups, even when their row IDs happen to coincide.
+function historyIndex(data) {
+  const keyed = rows => new Map(rows.map(row => [row.id, row]));
+  const group = (rows, key) => {
+    const groups = new Map();
+    for (const row of rows) {
+      const id = row[key];
+      if (id === null) continue;
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id).push(row);
+    }
+    return groups;
+  };
+  return {
+    rounds: keyed(data.rounds), scenes: keyed(data.scenes), assessments: keyed(data.assessments),
+    byAssessment: group(data.rounds, 'assessmentId'), byPlan: group(data.completions, 'planId'),
+  };
 }
 function empty() {
   return { schemaVersion: 1, scenes: [], assessments: [], rounds: [], diagnoses: [], plans: [], completions: [] };
@@ -204,4 +228,4 @@ function restore(storage, raw) {
   return data;
 }
 function clear(storage) { storage.removeItem(KEY); }
-module.exports = { empty, newId: randomUUID, legacyRound, accuracy, trendKey, comparable, validate, exportData, read, save, restore, clear };
+module.exports = { empty, newId: randomUUID, legacyRound, accuracy, trendKey, comparable, historyIndex, validate, exportData, read, save, restore, clear };

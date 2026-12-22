@@ -30,10 +30,13 @@ function checkSequence(data, a, rows) {
     '回合不完整或顺序异常，请重新初测');
 }
 
-function report(data, a) {
-  const rows = data.rounds.filter(r => r.assessmentId === a?.id);
-  const baseline = data.assessments.find(b => b.id === a?.baselineId);
-  const reference = baseline && report(data, baseline);
+function report(data, a, history) {
+  // A historical trend point only consumes scores and comparability. Do not
+  // rebuild diagnoses, practice advice or the same baseline for every retest.
+  if (history?.reports.has(a.id)) return history.reports.get(a.id);
+  const rows = history ? history.byAssessment.get(a.id) ?? [] : data.rounds.filter(r => r.assessmentId === a?.id);
+  const baseline = history ? history.assessments.get(a.baselineId) : data.assessments.find(b => b.id === a?.baselineId);
+  const reference = baseline && report(data, baseline, history);
   const items = catalog.map(entry => {
     const list = rows.filter(r => data.scenes.find(s => s.id === r.sceneId)?.ability === entry.ability && r.phase === 'scored');
     const runs = list.map((r, i) => {
@@ -57,15 +60,20 @@ function report(data, a) {
       const prior = reference.items.find(x => x.ability === entry.ability);
       const baseRun = prior.runs[0];
       if (prior.issue || prior.valid !== 3) issue = prior.issue || '初测样本不足';
-      else if (!model.comparable(data, baseRun.id, first.id)) issue = '初测与复测条件不同';
+      else if (!model.comparable(data, baseRun.id, first.id, history)) issue = '初测与复测条件不同';
       else { initial = prior.median; delta = median - initial; }
     }
     return { ability: entry.ability, goal: entry.goal, limit: entry.limit, reviewed: entry.reviewed,
       version: entry.version, conditions: entry.reviewed ? { weapon: entry.weapon, durationSec: entry.durationSec } : null,
-      diagnosis: diagnose(data, a, entry, issue),
-      firstReview: entry.reviewed && a?.state === 'completed' ? review(runs, entry.ability, issue) : null,
+      diagnosis: history ? null : diagnose(data, a, entry, issue),
+      firstReview: !history && entry.reviewed && a?.state === 'completed' ? review(runs, entry.ability, issue) : null,
       runs, valid: n, median, initial, delta, issue, range: n ? [values[0], values.at(-1)] : null };
   });
+  if (history) {
+    const point = { id: a.id, startedAt: a.startedAt, items };
+    if (!a.baselineId) history.reports.set(a.id, point);
+    return point;
+  }
   const last = rows.at(-1);
   return { last: last && { phase: last.phase, issue: reason(data, last), hits: last.hits, shots: last.shots },
     baselineDate: baseline?.startedAt, id: a?.id, state: a?.state ?? 'idle', version: a?.protocolVersion ?? protocol,
@@ -74,10 +82,13 @@ function report(data, a) {
     next: sequence[rows.length] ?? null, items };
 }
 
-function withCycle(set, data, a, view, now) {
+function withCycle(set, data, a, view, now, index) {
   const training = view.plan && !view.plan.closed;
   view.recommendation = training ? plan.pendingDrill(set, data, view, view.plan) : plan.recommendation(set, view);
-  if (a?.state === 'completed') view.cycle = cycle.review(data, view, now, prior => report(data, prior));
+  if (a?.state === 'completed') {
+    const history = { ...(index ?? model.historyIndex(data)), reports: new Map() };
+    view.cycle = cycle.review(data, view, now, prior => report(data, prior, history), history);
+  }
   if (view.plan?.closed && view.cycle) view.plan.advice = view.cycle.adjustment.reason;
   view.lobby = lobby(view);
   return view;
@@ -94,6 +105,10 @@ function lobby(view) {
 
 function transition(set, raw, action, now = Date.now()) {
   const data = raw === null ? model.empty() : model.validate(JSON.parse(raw));
+  return applyAction(set, data, action, now);
+}
+
+function applyAction(set, data, action, now, index) {
   let a = data.assessments.at(-1);
   const rows = () => data.rounds.filter(r => r.assessmentId === a.id);
   if (a?.protocolVersion === protocol) checkSequence(data, a, rows());
@@ -183,21 +198,23 @@ function transition(set, raw, action, now = Date.now()) {
   }
   const current = plan.summary(data, data.plans.at(-1));
   if (current && (!current.closed || view.items.some(item => item.diagnosis?.record?.id === current.diagnosisId))) view.plan = current;
-  withCycle(set, data, a, view, now);
-  return { raw: model.exportData(data), view, launch };
+  withCycle(set, data, a, view, now, index);
+  // Reads operate on a validated document. Writes must still verify all new links.
+  return { raw: action.type === 'read' ? JSON.stringify(data) : model.exportData(data), view, launch };
 }
 // Validate the entire assessment history, not just the report that happens to be open.
 function inspectBackup(set, raw, now) {
   try {
     check(typeof raw === 'string' && raw.length > 0, 'empty');
     const data = model.validate(JSON.parse(raw));
+    const index = model.historyIndex(data);
     for (const a of data.assessments) {
-      if (a.protocolVersion === protocol) checkSequence(data, a, data.rounds.filter(r => r.assessmentId === a.id));
+      if (a.protocolVersion === protocol) checkSequence(data, a, index.byAssessment.get(a.id) ?? []);
       if (a.state === 'active' || a.state === 'paused') check(a === data.assessments.at(-1), 'unfinished');
     }
-    const output = transition(set, raw, { type: 'read' }, now);
+    const output = applyAction(set, data, { type: 'read' }, now ?? Date.now(), index);
     for (const p of data.plans) {
-      if (p.version !== 2 || plan.summary(data, p).closed) continue;
+      if (p.version !== 2 || plan.summary(data, p, index).closed) continue;
       const diagnosis = data.diagnoses.find(d => d.id === p.diagnosisId);
       check(p === data.plans.at(-1) && output.view.state === 'completed' &&
         data.rounds.some(r => r.assessmentId === output.view.id && diagnosis.roundIds.includes(r.id)), 'orphan plan');
