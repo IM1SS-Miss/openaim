@@ -302,6 +302,7 @@ const UI_SCRIPTS = [
   ["BUDDY COLLECTION", BUDDY_COLLECTION_JS],
   ["AIM RUSH BOTS", AIM_RUSH_BOTS_JS],
   ["PERSONAL COACH", COACH_JS],
+  ["ROUND EVIDENCE", fs.readFileSync(path.join(__dirname, "round-evidence.js"), "utf8")],
   ["SCENE LIBRARY", fs.readFileSync(path.join(__dirname, "scene-library.js"), "utf8")],
   ["MATCH LOBBY", MATCH_LOBBY_JS],
   ["NATIVE ROUND", NATIVE_ROUND_UI_JS],

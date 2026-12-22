@@ -465,7 +465,8 @@
     actions.addEventListener('click', stop, options);
     window.addEventListener('blur', stop, { signal: listeners.signal });
     document.addEventListener('visibilitychange', stop, options);
-    tick();
+    if (document.querySelector('#aim-round-evidence[open]')) stop();
+    else tick();
     return { tick, stop };
   }
 
@@ -484,7 +485,7 @@
       capture(record, counters, launchToken) {
         if (launchToken === token && matches(record) && !counters.native && counters.coach && !window.__aimWatchedRound) {
           raw = { id: record.id, seconds: counters.duration, hits: counters.hits, shots: counters.shots,
-            evidence: { ...counters.coach, durationSec: counters.configuredDuration } };
+            evidence: { ...counters.coach, rows: undefined, durationSec: counters.configuredDuration } };
         }
         return record;
       },

@@ -3,6 +3,9 @@ const { catalog, practice } = require('./personal-coach-scenes.cjs');
 // Serialized into both Web scorers. Keep this closure independent of Node and the DOM.
 function motionCounter() {
   let sampled = 0, still = 0, stillHits = 0, releases = 0, rolling = 0;
+  // Bound the worker message even for long workshop rounds. Aggregates continue
+  // over the entire round. No target coordinates or key history are retained.
+  const rows = [];
   let lastTick, movingInput = false, pending = false;
   return {
     frame(state, input) {
@@ -17,6 +20,13 @@ function motionCounter() {
     },
     shot(event, state, hit) {
       const v = state.player?.velocity;
+      const sameTick = Number.isSafeInteger(event.tick) && event.tick >= 0 && event.tick === state.tick;
+      if (rows.length < 1024) {
+        const speed = sameTick && Number.isFinite(v?.x) && Number.isFinite(v?.y) ? Math.hypot(v.x, v.y) : null;
+        const spread = Number.isFinite(event.spreadDeg) && event.spreadDeg >= 0 ? event.spreadDeg : null;
+        rows.push({ tick: sameTick ? event.tick : null, speed, spread, first: sameTick && pending,
+          hit: !!hit, part: hit ? event.hitPart : null, target: hit?.id ?? null, born: hit?.bornTick ?? null });
+      }
       if (Number.isSafeInteger(event.tick) && event.tick === state.tick &&
           Number.isFinite(v?.x) && Number.isFinite(v?.y)) {
         sampled++;
@@ -27,6 +37,7 @@ function motionCounter() {
       pending = false;
     },
     summary() { return { sampled, still, stillHits, releases, rolling }; },
+    details() { return rows.slice(); },
   };
 }
 
@@ -42,7 +53,7 @@ const engineHooks = [
     'coachMotion.shot(E,y,_);if(_&&(l.hits++,t.get(_.templateId)'],
   ['reset(){l=yi(),', 'reset(){coachWeapon=null;coachMotion=newMotion();l=yi(),'],
   ['result(){return{...l,killLog:',
-    'coach(){return {motion:coachMotion.summary(),weapon:coachWeapon,map:e.environment?.map,scenario:e.meta?.id,scoring:s,actors:e.actors.length,spawners:e.spawners?.length}},result(){return{...l,killLog:'],
+    'coach(){return {motion:coachMotion.summary(),rows:coachMotion.details(),tickSeconds:ve,noFire:__tnf,weapon:coachWeapon,map:e.environment?.map,scenario:e.meta?.id,scoring:s,actors:e.actors.length,spawners:e.spawners?.length}},result(){return{...l,killLog:'],
   ['?.(Ve.result(),{endReason:F', '?.({...Ve.result(),coach:Ve.coach()},{endReason:F'],
   ['function me(G,ge=null,qe=null){',
     'let coachToken;function me(G,ge=null,qe=null){coachToken=globalThis.__aimCoachRun?.bindScene(qe);'],
@@ -56,11 +67,16 @@ function adaptEngine(source) {
     if (source.split(from).length !== count + 1) return source;
   }
   for (const [from, to] of engineHooks) source = source.replaceAll(from, to);
+  // The normal result callback has the pre-aim report. Silent restarts must
+  // not leave an evidence panel for the next round.
+  const finish = 'qt.value(hn),C.value=null';
+  if (source.split(finish).length === 2) source = source.replace(finish,
+    'globalThis.__aimRoundEvidence?.capture(hn,G,gt,!!Ht.value),qt.value(hn),C.value=null');
   return source;
 }
 function adaptView(source) {
   const anchor = 'window.dispatchEvent(new CustomEvent("aim-local-result",';
-  return source.replace(anchor, 'globalThis.__aimCoachRun?.settle(record,state,source,eligible);' + anchor);
+  return source.replace(anchor, 'globalThis.__aimCoachRun?.settle(record,state,source,eligible);globalThis.__aimRoundEvidence?.settle(record,source,eligible);' + anchor);
 }
 
 // Keep only aggregate counts for this results screen. Never infer input timing or
