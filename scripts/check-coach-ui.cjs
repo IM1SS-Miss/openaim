@@ -61,8 +61,8 @@ async function checks(win) {
   const wc = win.webContents;
   const js = source => wc.executeJavaScript(source);
   const find = sel => 'document.querySelector(' + JSON.stringify(sel) + ')';
-  async function until(source, message = source) {
-    const end = Date.now() + 15000;
+  async function until(source, message = source, timeout = 15000) {
+    const end = Date.now() + timeout;
     while (Date.now() < end) {
       if (await js('Boolean(' + source + ')')) return;
       await wait(75);
@@ -127,6 +127,10 @@ async function checks(win) {
   await js("localStorage.setItem('aim-ui-lang'," + JSON.stringify(lang) + ')');
   await reload();
   await readyHome('initial');
+  if (process.argv.includes('--workshop')) {
+    await require('./check-workshop-ui.cjs').checkWorkshop({ js, find, until, click, capture, win, reload, pickText });
+    return;
+  }
   assert.equal(await stored(), null);
   assert.equal(await js("document.querySelectorAll('.valorant-import-shade,.es-discord-dock').length"), 0);
   assert.equal(await js(find('.ov-coach-tab') + '.textContent'), lang === 'zh' ? '个人教练' : 'Coach');
@@ -240,6 +244,10 @@ async function checks(win) {
   await readyHome('plan');
   assert.equal(await stored(), raw, 'Opening the coach does not rewrite records');
   await capture('recommendation');
+  if (process.argv.includes('--analysis')) {
+    await require('./check-coach-analysis.cjs').checkAnalysis({ js, find, until, click, capture, stored, win, reload, readyHome });
+    if (process.argv.includes('--only')) return;
+  }
   await click('.ov-home .ov-main');
   await until(find('#ov-plan-builder[open]'));
   await capture('plan-builder');

@@ -27,6 +27,8 @@ function localVersion({ item, scene, summary }, source) {
     origin: text(summary?.origin),
     // The import library computes a canonical digest. Other sources may reuse a sceneHash after editing.
     hash: source === 'import' ? summary.version : createHash('sha256').update(scene.doc).digest('hex'),
+    category: doc.environment.map ? 'map' : item.type === 'ball' || (Array.isArray(doc.actors) && doc.actors.length &&
+      doc.actors.every(a => a?.body?.shape === 'sphere')) ? 'ball' : 'arena',
     mapId: text(doc.environment.map), seconds: Number.isFinite(duration) && duration > 0 ? duration : null,
     weapon: text(weapon), scoring: text(scoring), movable: typeof playerMovable === 'boolean' ? playerMovable : null,
     difficulty: text(item.difficulty), type: text(item.type),
@@ -34,7 +36,7 @@ function localVersion({ item, scene, summary }, source) {
 }
 
 // Match the game server's first-hit order, even when the winning copy is unreadable.
-function localVersions({ imports, studio, downloads, bundled, transient = [] }, codes) {
+function localVersions({ imports, studio, downloads, bundled, targets = [], transient = [] }, codes) {
   const used = new Set(transient.map(e => e?.item?.shareCode));
   const versions = [];
   function add(entry, source) {
@@ -51,18 +53,23 @@ function localVersions({ imports, studio, downloads, bundled, transient = [] }, 
   for (const entry of downloads) add(entry, 'download');
   for (const entry of imports) add(entry, 'import');
   for (const item of bundled.items) add({ item, scene: bundled.scenes[item.shareCode] }, 'builtin');
+  for (const entry of targets) add(entry, 'target');
   return versions;
 }
 
 function workshopScenes(data) {
   const cards = [];
   const publicByCode = new Map(data.catalog.map(item => [item.code, { publicItem: item, versions: [] }]));
+  const basics = new Map((data.basicCatalog || []).map(i => [i.code, i]));
   const ishoutu = new Set(data.imports.filter(e => e?.summary?.source === 'ishoutu').map(e => e.item?.shareCode));
   for (const version of localVersions(data)) {
     const related = version.source === 'import' && ishoutu.has(version.code) && publicByCode.get(version.origin);
-    if (related) related.versions.push(version);
+    if (version.source === 'target' && basics.has(version.code)) {
+      cards.push({ publicItem: basics.get(version.code), versions: [version] });
+      basics.delete(version.code);
+    } else if (related) related.versions.push(version);
     else cards.push({ versions: [version] });
   }
-  return [...cards, ...publicByCode.values()];
+  return [...cards, ...publicByCode.values(), ...Array.from(basics.values(), publicItem => ({ publicItem, versions: [] }))];
 }
 module.exports = { workshopScenes, localVersions };

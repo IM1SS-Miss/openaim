@@ -43,7 +43,12 @@
     return run('read', {}, message);
   }
   const snapshot = () => view ? structuredClone(view) : null;
+  function openAnalysis(project) {
+    if (window.__aimCoachRun) return;
+    window.__coachDialogPage.initCoachDialogPage(project?.code ? project : null);
+  }
   window.__aimCoach = {
+    openAnalysis,
     entry: () => button(L('个人教练', "Personal coach"), () => open(), 'coach-entry'),
     open,
     snapshot,
@@ -404,6 +409,9 @@
     const title = node('h2');
     title.id = 'coach-page-title';
     body.append(title);
+
+    const analysis = button(L('进入对话分析', 'AI analysis'), openAnalysis, 'coach-dialog-btn');
+    closeButton.before(analysis);
     panel.replaceChildren(head, nav, body);
     const grid = node('div', null, 'cards');
     const review = view.cycle;
@@ -412,8 +420,12 @@
 
     if (activePage === 'data') {
       title.textContent = L('本机数据', "Local data");
-      body.append(node('p', L('评估和计划仅保存在此电脑。你可以导出备份，或恢复以前的教练记录。', "Your assessments and plans stay on this PC. You can export a backup or restore previous records."), 'coach-page-lead'),
+      body.append(node('p', L('教练记录保存在本机。向 AI 提问时，可以选择附上训练摘要。', "Coach records stay on this PC. You can attach a training summary when asking AI."), 'coach-page-lead'),
         notice, dataPanel());
+
+      const apiSection = node('section', null, 'api-settings-container');
+      body.append(apiSection);
+      window.__initAPISettings(apiSection);
     } else if (activePage === 'match') {
       title.textContent = L('对局自评', "Match notes");
       if (review && !training) {
@@ -448,6 +460,7 @@
       title.textContent = titles[step];
       const count = training ? view.plan.rounds : total;
       const done = training ? view.plan.index : progress;
+
       const progressRow = node('div', null, 'coach-progress-row');
       progressRow.append(node('span', training ? L('计划进度', "Plan progress") : view.baselineId ? L('复测进度', "Retest progress") : L('初测进度', "Baseline progress")),
         node('b', done + ' / ' + count + L(' 轮', ' rounds')));

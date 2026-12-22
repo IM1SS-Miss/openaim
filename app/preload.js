@@ -48,6 +48,11 @@ try {
 const dialogLocale = () => document.documentElement.lang === "ru" ? "ru" : "en";
 contextBridge.exposeInMainWorld("__aimDesktop", {
   coachAssessment: (raw, action) => ipcRenderer.invoke("aim:coach:assessment", raw, action),
+  coachAI: async (action, data) => {
+    const result = await ipcRenderer.invoke('aim:coach:ai', action, data);
+    if (!result.ok) throw Error(result.error);
+    return result.value;
+  },
   sceneCatalog: action => ipcRenderer.invoke('aim:scene-catalog', action),
   sceneLibrary: (action, value) => ipcRenderer.invoke('aim:scene-library', action, value),
   coachExport: raw => ipcRenderer.invoke("aim:coach:export", raw),

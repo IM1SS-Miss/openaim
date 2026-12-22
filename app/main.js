@@ -89,7 +89,7 @@ const HIDE_CSS = `
 const UI_CSS = fs.readFileSync(path.join(__dirname, "ui.css"), "utf-8");
 // Esports broadcast look for the whole app (lobby, results, HUD, menus, studio).
 // match-lobby-v1: VALORANT Training as one screen (match-lobby.js / match-lobby.css).
-const THEME_CSS = ["theme-esports.css", "match-lobby.css", "personal-coach.css", "scene-library.css", "playlist.css", "workshop-layout.css", "movement-hud.css", "coach-home.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
+const THEME_CSS = ["theme-esports.css", "match-lobby.css", "personal-coach.css", "scene-library.css", "playlist.css", "workshop-layout.css", "movement-hud.css", "coach-home.css", "coaching-ui.css", "workshop-browser.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
 const drillPlan = require("./drill-plan"); // drill-plan-v1: bot spots for the lobby's drill map
 const drill3d = require("./drill-3d"); // workshop-3d-v1: 3D card pictures in the Community Workshop
 const DRILL_3D_DIR = () => path.join(app.getPath("userData"), "drill-3d");
@@ -303,8 +303,11 @@ const UI_SCRIPTS = [
   ["KEY LAYOUT", KEY_LAYOUT_JS],
   ["BUDDY COLLECTION", BUDDY_COLLECTION_JS],
   ["AIM RUSH BOTS", AIM_RUSH_BOTS_JS],
+  ...["coaching-ui", "api-settings-panel", "coach-dialog-integration", "ai-chat-window", "coach-dialog-page"]
+    .map(name => [name.toUpperCase(), fs.readFileSync(path.join(__dirname, name + ".js"), "utf8")]),
   ["PERSONAL COACH", COACH_JS],
   ["ROUND EVIDENCE", fs.readFileSync(path.join(__dirname, "round-evidence.js"), "utf8")],
+  ["WORKSHOP BROWSER", fs.readFileSync(path.join(__dirname, "workshop-browser.js"), "utf8")],
   ["SCENE LIBRARY", fs.readFileSync(path.join(__dirname, "scene-library.js"), "utf8")],
   ["MATCH LOBBY", MATCH_LOBBY_JS],
   ["NATIVE ROUND", NATIVE_ROUND_UI_JS],
@@ -745,7 +748,7 @@ function imports() {
 }
 // The catalog has its own ephemeral session. No workshop login, game profile or URL from the renderer.
 const publicCatalog = require('./scene-catalog.cjs').createCatalog(app.getPath('userData'),
-  (url, options) => session.fromPartition('public-scene-catalog', { cache: false }).fetch(url, options));
+  (url, options) => session.fromPartition('public-scene-catalog', { cache: false }).fetch(url, options), { targets: true });
 ipcMain.handle('aim:scene-catalog', async (event, action) => {
   if (new URL(event.senderFrame.url).origin !== ORIGIN) throw Error('仅支持本地大厅');
   if (action === 'read') return publicCatalog.read();
@@ -759,6 +762,20 @@ ipcMain.handle('aim:scene-catalog', async (event, action) => {
   }
   throw Error('未知目录操作');
 });
+function targetScenes() {
+  const targets = [];
+  try {
+    const items = JSON.parse(fs.readFileSync(resolve(WORKSHOP_LIST)[1], 'utf8')).data;
+    for (const item of items) {
+      if (item.type !== 'ball' || !/^[a-f0-9]{16}$/.test(item.shareCode)) continue;
+      try {
+        const scene = JSON.parse(fs.readFileSync(resolve(SCENE_PREFIX + item.shareCode)[1], 'utf8')).data;
+        targets.push({ item, scene });
+      } catch { /* A missing target cannot be launched. */ }
+    }
+  } catch { /* Keep the local workshop available without the target list. */ }
+  return targets;
+}
 ipcMain.handle('aim:scene-library', async (event, action, value) => {
   if (new URL(event.senderFrame.url).origin !== ORIGIN) throw Error('仅支持本地大厅');
   const library = imports();
@@ -768,16 +785,16 @@ ipcMain.handle('aim:scene-library', async (event, action, value) => {
   if (action === 'workshop' || action === 'versions') {
     const { localVersions, workshopScenes } = require('./workshop-scenes.cjs');
     const local = {
-      imports: library.all(), studio: studio.all(), downloads: downloadedList(), transient: [reviewPreview, studio.recording()],
+      imports: library.all(), studio: studio.all(), downloads: downloadedList(), targets: targetScenes(), transient: [reviewPreview, studio.recording()],
       bundled: { ...trainingSet, available: code => !drillChanges(code, trainingSet.scenes[code]).length },
     };
     if (action === 'versions') {
       if (!Array.isArray(value) || !value.every(code => typeof code === 'string' && /^[a-f0-9]{16}$/.test(code))) throw Error('无效场景编号');
       return localVersions(local, new Set(value));
     }
-    const { syncedAt, warning, items } = publicCatalog.read();
-    const cards = workshopScenes({ ...local, catalog: items });
-    return { cards, syncedAt, warning, skipped: library.list().skipped };
+    const { syncedAt, warning, items, targets, targetSyncedAt } = publicCatalog.read();
+    const cards = workshopScenes({ ...local, catalog: items, basicCatalog: targets });
+    return { cards, syncedAt, targetSyncedAt, warning, skipped: library.list().skipped };
   }
   if (action === 'import') {
     const { canceled, filePaths } = await dialog.showOpenDialog(parent, { title: '导入训练场景', filters, properties: ['openFile'] });
@@ -798,6 +815,18 @@ ipcMain.handle('aim:scene-library', async (event, action, value) => {
   }
   if (action === 'remove') return library.remove(value);
   throw Error('未知场景操作');
+});
+// Keep requests out of the offline lobby session. Only the local main frame can call the coach.
+const coachAI = require('./api-config-manager').createCoachAPI(app.getPath('userData'), require('electron').safeStorage,
+  (url, options) => session.fromPartition('coach-api', { cache: false }).fetch(url, options));
+ipcMain.handle('aim:coach:ai', async (event, action, value) => {
+  const frame = event.senderFrame;
+  if (!frame || frame !== mainWindow?.webContents.mainFrame || new URL(frame.url).origin !== ORIGIN ||
+      !/^\/aim\/?$/.test(new URL(frame.url).pathname)) throw Error('仅支持本机训练大厅。');
+  try {
+    if (!['read', 'save', 'clear', 'test', 'chat', 'cancel'].includes(action)) throw Error('未知 AI 操作。');
+    return { ok: true, value: await coachAI[action](value) };
+  } catch (error) { return { ok: false, error: error.message || 'AI 请求失败。' }; }
 });
 const coachSessions = new WeakMap();
 ipcMain.handle("aim:coach:export", async (event, raw) => {

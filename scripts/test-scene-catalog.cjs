@@ -80,3 +80,34 @@ test('clear affects only the public cache; incompatible or corrupt files require
     assert.equal(fs.readFileSync(other,'utf8'), 'keep');
   }
 });
+
+test('workshop sync preserves website ratings, weekly unique players, total plays and the basic target list independently', async t => {
+  const { dir } = fixture(t);
+  const stats = { rating: 4.7, ratingCount: 105, playersWeek: 364, plays: 5402, favorites: 68000 };
+  const target = { type: 'ball', name: '网格射击', shareCode: '026d12c2f102811b', playCount: 3207283, rating: 4.9, ratingCount: 930 };
+  const catalog = createCatalog(dir, (url, options) => {
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.redirect, 'error');
+    return url.includes('/workshop?') ? Response.json({ code: '00000', data: [target, { type: 'hold' }] }) :
+      page([{ ...item(1), ...stats, facts: { duration: 60, weapon: 'vandal', scoring: 'clicking' } }, { ...item(2), rating: null, plays: 0 }]);
+  }, { targets: true });
+  const result = await catalog.refresh();
+  assert.equal(result.items[0].playersWeek, 364);
+  assert.equal(result.items[0].rating, 4.7);
+  assert.equal(result.items[0].plays, 5402);
+  assert.equal(result.items[0].facts.duration, 60);
+  assert.equal(result.items[1].rating, null);
+  assert.equal(result.items[1].plays, 0);
+  assert.equal(result.targets.length, 1);
+  assert.equal(result.targets[0].plays, 3207283);
+  assert.equal(result.targets[0].playersWeek, null);
+  assert.deepEqual(result, catalog.read());
+  const partial = createCatalog(dir, url => url.includes('/workshop?') ? new Response('offline', { status: 503 }) :
+    page([{ ...item(1), ...stats, plays: 6400 }]), { targets: true });
+  const changed = await partial.refresh();
+  assert.equal(changed.items[0].plays, 6400);
+  assert.equal(changed.targets[0].plays, 3207283);
+  assert.match(changed.targetWarning, /小球/);
+  assert.equal(changed.targetSyncedAt, result.targetSyncedAt);
+  assert.equal(partial.clear().targets.length, 0);
+});

@@ -20,6 +20,7 @@
     return name + ' · ' + (id === 'juliett' && practice ? L('中路上方', 'Top Mid') : spot);
   };
   const icons = {
+    chat: 'M4 4h16v12h-9l-6 4v-4H4ZM8 9h8M8 12h5',
     arrow: 'M4 12h15M13 5l7 7-7 7',
     upRight: 'M5 19 19 5M6 5h13v13',
     chevron: 'm9 5 7 7-7 7',
@@ -73,6 +74,11 @@
   const roundText = n => L(n + ' 轮', n + (n === 1 ? ' round' : ' rounds'));
   const budgetText = s => Math.floor(s / 60) + L(' 分', ' min') + (s % 60 ? ' ' + s % 60 + L(' 秒', ' sec') : '');
   const take = btn('ov-coach-tab', L('个人教练', 'Coach'), 'home');
+  const chat = btn('ov-analysis-tab', L('对话分析', 'AI analysis'), 'analysis', 'chat');
+  chat.setAttribute('data-aim-no-translate', '');
+  chat.setAttribute('aria-label', L('对话分析', 'AI analysis'));
+  chat.title = L('对话分析', 'AI analysis');
+  chat.addEventListener('click', () => coach.openAnalysis());
   take.setAttribute('data-aim-no-translate', '');
   const home = el('section', 'ov-home');
   home.id = 'ov-coach-home';
@@ -147,6 +153,7 @@
     trainingTab.setAttribute('data-aim-no-translate', '');
     trainingTab.textContent = label;
     nav.prepend(take);
+    nav.append(chat);
     nav.addEventListener('click', e => {
       const tab = e.target.closest('.hall-tab');
       if (!tab || tab.classList.contains('es-col-tab')) return;
@@ -405,6 +412,7 @@
     for (const [action, icon, label] of [
       ['free', 'target', L('自由训练', 'Free training')],
       ['lists', 'list', L('训练清单', 'Playlists')],
+      ['analysis', 'chat', L('对话分析', 'AI analysis')],
       ['scenes', 'layers', L('场景库', 'Scene library')],
     ]) {
       if (action === 'scenes' && !window.__aimScenes) continue;
@@ -521,6 +529,7 @@
       return coach.open('', page, b.dataset.index);
     }
     if (action === 'retry') return refresh();
+    if (action === 'analysis') return coach.openAnalysis();
     if (action === 'scenes') return window.__aimScenes?.open();
     if (action === 'lists') { leave(); window.__aimPlaylist?.open(); return; }
     if (action === 'free') { leave(); lobby.showMaps(); return; }

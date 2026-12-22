@@ -412,6 +412,15 @@
     const t = api.tunables(code);
     return !!t && t.rows.some((r) => t.values[r.key] != null && Math.abs(t.values[r.key] - r.def) > 1e-9);
   }
+  let metrics = new Map(), order = "default", publicCount = 0, lastSync = 0, syncWarning = "";
+  function synced(data) {
+    metrics = new Map((data.targets || []).map(item => [item.code, item]));
+    publicCount = (data.items || []).filter(item => item.category === "ball").length;
+    lastSync = data.targetSyncedAt || 0;
+    syncWarning = data.warning || data.targetWarning || "";
+    if (root?.isConnected && state && !tune) renderList();
+  }
+  window.addEventListener("aim-workshop-catalog-updated", e => synced(e.detail));
   function visibleItems() {
     return state.items.filter((it) => it.match && (filter === "all" || (filter === FAV ? state.favorites.includes(it.shareCode) : it.facts?.skill === filter)));
   }
@@ -420,6 +429,10 @@
     if (filter !== "all" && filter !== FAV && !skills.includes(filter)) filter = "all";
     const chip = (key, label, n) => `<button type="button" data-filter="${esc(key)}" aria-pressed="${filter === key}">${esc(label)}${n != null ? `<i>${n}</i>` : ""}</button>`;
     const items = visibleItems(), q = state.query.trim();
+    const zh = window.__aimLang?.code === "zh";
+    const browse = zh ? "玩家小球场景" : "Community targets";
+    const filters = [["default", zh ? "默认顺序" : "Default"], ["rating", zh ? "玩家评分" : "Rating"], ["plays", zh ? "累计游玩" : "Total plays"]];
+    if (order !== "default") items.sort((a,b) => window.__aimWorkshopBrowser.compare(metrics.get(a.shareCode), metrics.get(b.shareCode), order));
     let body;
     if (state.status === "loading") body = `<div class="tw-empty">Loading target tasks…</div>`;
     else if (state.status === "error") body = `<div class="tw-empty"><p class="tw-note">Could not load target tasks. <button type="button" data-act="retry">Try again</button></p></div>`;
@@ -430,18 +443,42 @@
         <div class="tw-chips" role="group" aria-label="Filter">${chip("all", "All", state.items.length)}${skills.map((s) => chip(s, s, state.items.filter((it) => it.facts?.skill === s).length)).join("")}${chip(FAV, "Favorites", state.favorites.filter((c) => state.items.some((it) => it.shareCode === c)).length)}</div></div>
       ${q ? `<p class="tw-note">Search "${esc(q)}" · ${items.length} tasks <button type="button" data-act="clear">Clear search</button></p>` : ""}
       <div class="tw-grid">${body}</div></div>`;
+    if (window.__aimScenes) {
+      const row = document.createElement("div");
+      row.className = "tw-sync";
+      row.setAttribute("data-aim-no-translate", "");
+      const catalogButton = document.createElement("button");
+      catalogButton.type = "button"; catalogButton.dataset.act = "browse-ball";
+      catalogButton.textContent = browse + (publicCount ? " · " + publicCount : "") + "  ↗";
+      const sync = document.createElement("button");
+      sync.type = "button"; sync.dataset.act = "sync-ball";
+      sync.textContent = zh ? "同步爱收徒" : "Sync ishoutu";
+      const info = document.createElement("span");
+      info.setAttribute("role", "status");
+      info.textContent = syncWarning || (lastSync ? (zh ? "上次同步 " : "Last sync ") + new Date(lastSync).toLocaleString() : (zh ? "官网评分和累计游玩待同步" : "Sync for ratings and play counts"));
+      const sort = document.createElement("select");
+      sort.setAttribute("aria-label", zh ? "小球排序" : "Sort targets");
+      for (const [key, label] of filters) sort.add(new Option(label,key));
+      sort.value = order; sort.onchange = () => { order = sort.value; renderList(); };
+      row.append(catalogButton, sync, info, sort);
+      root.querySelector(".tw-head").after(row);
+    }
     queueDraw();
   }
   function card(it) {
     const f = it.facts, fav = state.favorites.includes(it.shareCode);
+    const metric = metrics.get(it.shareCode), zh = window.__aimLang?.code === "zh";
+    const d = metric && window.__aimWorkshopBrowser.stats(metric);
+    const publicStats = d ? (zh ? "官网  ★ " + d.rating + "（" + d.votes + " 人评分） · 累计 " + d.plays + " 次" : "★ " + d.rating + " (" + d.votes + " ratings) · " + d.plays + " plays") : "";
     const custom = it.doc === "ready" && isCustom(it.shareCode);
     return `<article class="tw-card${it.shareCode === state.selected ? " is-on" : ""}" data-code="${esc(it.shareCode)}" tabindex="0" aria-label="${esc(it.name)}">
       <div class="tw-pv"><canvas data-pv="${esc(it.shareCode)}"></canvas>
         ${f ? `<span class="tw-tag">${esc(f.skill)} / ${esc(f.form)}</span><span class="tw-len">${esc(f.length)}</span>` : ""}
         ${custom ? `<span class="tw-custom" title="You changed this drill's settings">Tuned</span>` : ""}</div>
       <div class="tw-body">
-        <div class="tw-name"><h2>${esc(it.name)}</h2><button type="button" class="tw-fav${fav ? " is-on" : ""}" data-act="fav" title="${fav ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${fav}">${fav ? ICON.markOn : ICON.mark}</button></div>
+        <div class="tw-name"><h2>${esc(zh && metric ? metric.title : it.name)}</h2><button type="button" class="tw-fav${fav ? " is-on" : ""}" data-act="fav" title="${fav ? "Remove from favorites" : "Add to favorites"}" aria-pressed="${fav}">${fav ? ICON.markOn : ICON.mark}</button></div>
         <p class="tw-desc">${esc(it.description || f?.summary || "")}</p>
+        <div class="tw-public-metrics" data-aim-no-translate>${esc(publicStats)}</div>
         <div class="tw-stats"><div><span>Best</span><b class="${it.best == null ? "is-none" : ""}">${num(it.best)}</b></div>
           <div><span>Accuracy</span><b class="${it.accuracy == null ? "is-none" : ""}">${it.accuracy == null ? "—" : Math.round(it.accuracy) + "%"}</b></div>
           <div><span>Runs</span><b>${it.attempts}</b></div></div>
@@ -498,6 +535,16 @@
     if (!t || !root.contains(t)) return;
     if (t.matches("[data-filter]")) { filter = t.dataset.filter; renderList(); return; }
     const act = t.dataset.act;
+    if (act === "browse-ball") return window.__aimScenes.open("ball");
+    if (act === "sync-ball") {
+      t.disabled = true;
+      const stateText = text => { const status = root?.querySelector(".tw-sync [role=status]"); if (status) status.textContent = text; };
+      stateText("正在同步官网评分和小球项目…");
+      window.__aimScenes.refresh().then(data => {
+        if (data?.warning || data?.targetWarning) stateText(data.warning || data.targetWarning);
+      }).catch(e => stateText(e.message)).finally(() => { t.disabled = false; });
+      return;
+    }
     if (act === "retry") return api.retry();
     if (act === "clear") return api.clearQuery();
     const cardEl = t.closest("[data-code]");
@@ -526,6 +573,11 @@
     resizeObs = new ResizeObserver(() => queueDraw());
     resizeObs.observe(root);
     update(api.state());
+    window.__aimDesktop?.sceneCatalog?.("read").then(data => {
+      if (root !== el) return;
+      synced(data);
+      return window.__aimScenes?.refreshIfStale(data);
+    }).catch(() => synced({ warning: "读取小球目录失败，可重新同步。", targets: [...metrics.values()], targetSyncedAt: lastSync }));
   }
   function unmount() {
     if (!root) return;

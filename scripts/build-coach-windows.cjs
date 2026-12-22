@@ -40,7 +40,7 @@ async function main() {
   config.productName = 'openVaim Coach';
   config.extraMetadata = { ...config.extraMetadata, productName: config.productName, openVaimContentRepository: content, openVaimReleaseRepository: repository };
   config.extraResources.find(r => r.from.includes('native-push')).from = '../native/build/release/apps/client';
-  config.directories.output = 'dist-coach-ime';
+  config.directories.output = 'dist-coach-workshop';
   config.electronDist = path.join(app, 'node_modules', 'electron', 'dist');
   config.nsis = { ...config.nsis, include: null, shortcutName: config.productName, artifactName: 'openVaim-Coach-Setup.exe' };
   config.win.target = ['nsis'];
