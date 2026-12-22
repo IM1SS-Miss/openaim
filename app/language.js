@@ -10,7 +10,7 @@
 
   const KEY = "aim-ui-lang";
   // Same setting the translator reads (this script can run before the translator has loaded).
-  let code = "en";
+  let code = window.__aimLang?.code || "en";
   try { const saved = localStorage.getItem(KEY); if (["en", "ko", "ja", "zh", "ru", "pt-BR"].includes(saved)) code = saved; } catch {}
   // The page language picks the right CJK glyphs (Japanese kanji vs Chinese hanzi). The
   // game's runtime sets "en" when it loads, so this is reapplied whenever the page changes.

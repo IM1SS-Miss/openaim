@@ -2,10 +2,9 @@
 (() => {
   if (window.__aimValorantImporter || !window.__aimDesktop?.valorant) return;
   const api = window.__aimDesktop.valorant, converter = window.aimValorantImport;
-  const HIDE = "aim-valorant-import-hide-startup-v1", SHOWN = "aim-valorant-import-shown", UNDO = "aim-valorant-import-undo-v1";
+  const UNDO = "aim-valorant-import-undo-v1";
   const escape = value => String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let shade = null;
-  let startupDone = localStorage.getItem(HIDE) === "1" || !!sessionStorage.getItem(SHOWN);
   function open() {
     if (shade) { shade.querySelector("button").focus(); return; }
     const previousFocus = document.activeElement;
@@ -23,12 +22,8 @@
         <div class="valorant-import-drop" tabindex="0" role="button" aria-label="Choose or drop VALORANT settings files">Drop settings files here, or click to choose</div>
         <div class="es-tool-actions"><button type="button" data-action="choose" class="es-tool-primary">Add files…</button><button type="button" data-action="clear">Clear selected files</button><button type="button" data-action="undo">Undo last import</button></div>
         <div data-preview></div><p class="es-tool-status" role="status" aria-live="polite"></p>
-        <label class="valorant-import-hide"><input type="checkbox" data-hide> Don't show this on startup again</label>
       </div></section>`;
     const panel = shade.querySelector("section"), status = shade.querySelector('[role="status"]'), preview = shade.querySelector("[data-preview]");
-    const hide = shade.querySelector("[data-hide]");
-    hide.checked = localStorage.getItem(HIDE) === "1";
-    hide.onchange = () => { try { localStorage.setItem(HIDE, hide.checked ? "1" : "0"); } catch { status.textContent = "Could not save startup preference."; } };
     function close() { shade.remove(); shade = null; if (previousFocus?.isConnected) previousFocus.focus(); }
     shade.querySelector(".es-tool-x").onclick = close;
     shade.onclick = e => { if (e.target === shade) close(); };
@@ -164,17 +159,12 @@
       const button = document.createElement("button"); button.type = "button"; button.className = "hall-dialog-btn valorant-import-button";
       button.textContent = "Import VALORANT settings"; button.onclick = open; settings.appendChild(button);
     }
-    // Not over the startup screen, a drill's loading screen or a round.
-    if (!startupDone && document.querySelector(".hall-root") &&
-        !document.querySelector('[role="dialog"], .hall-dialog, .es-tool-shade, .es-startup, .al-wkload, .aim-loading-compact, .al-aimlab-root')) {
-      startupDone = true; sessionStorage.setItem(SHOWN, "1"); open();
-    }
   }
   let scheduled = false;
   new MutationObserver(records => {
     const settingsAdded = records.some(r => [...r.addedNodes].some(n => n.nodeType === 1 &&
       (n.matches(".sd-searchrow, .st-searchrow") || n.querySelector(".sd-searchrow, .st-searchrow"))));
-    if (scheduled || (startupDone && !settingsAdded)) return;
+    if (scheduled || !settingsAdded) return;
     scheduled = true;
     setTimeout(() => { scheduled = false; mount(); }, 100);
   }).observe(document.body, { childList: true, subtree: true }); mount();

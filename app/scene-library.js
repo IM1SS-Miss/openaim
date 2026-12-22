@@ -9,10 +9,10 @@
   };
   const panel = el('dialog');
   panel.id = 'scene-library';
-  panel.setAttribute('aria-label', '创意工坊');
+  panel.setAttribute('aria-label', '场景库');
   panel.setAttribute('aria-modal', 'true');
   panel.addEventListener('keydown', e => e.stopPropagation());
-  panel.addEventListener('close', () => panel.remove());
+  panel.addEventListener('close', () => { if (!panel.open) panel.remove(); });
   const status = el('p');
   status.setAttribute('role', 'status');
   const list = el('div', '', 'scene-browser');
@@ -37,8 +37,8 @@
   source.setAttribute('aria-label', '文件来源');
   source.add(new Option('本地文件', 'file'));
   source.add(new Option('爱收徒编辑器', 'ishoutu'));
-  const entry = () => button('创意工坊', () => open(), 'coach-entry scene-entry');
-  window.__aimScenes = { entry };
+  const entry = () => button('场景库', () => open(), 'coach-entry scene-entry');
+  window.__aimScenes = { entry, open: () => open().catch(error => { status.textContent = error.message; }) };
   const resume = 'scene-library-return';
   // The game's original cards are built from the workshop list on page load.
   function refresh(message) {
@@ -289,12 +289,13 @@
       action === 'clear' ? '公开目录已清理，本地场景已保留。' : `已同步 ${data.items.length} 件公开作品。`);
   }
   async function open(message = '') {
+    if (panel.open) return;
     back = null;
     const title = el('header');
     grid.replaceChildren();
     count.textContent = '';
     pages.replaceChildren();
-    title.append(el('h2', '创意工坊'), button('返回大厅', () => panel.close()));
+    title.append(el('h2', '场景库'), button('返回大厅', () => panel.close()));
     const actions = el('div', '', 'scene-tools scene-actions');
     actions.append(source, button('导入 JSON', add, 'scene-go'), button('同步爱收徒目录', () => sync('refresh')), clear, syncTime);
     const filters = el('div', '', 'scene-tools scene-filters');

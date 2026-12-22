@@ -279,6 +279,7 @@
   const warm = (id) => Promise.all([decoded(sceneArt(id)), decoded(AGENT[id] && `/local/loading/agents/${AGENT[id]}.webp`)]);
   let wanted = "";
   async function scene(name, id, n) {
+    if (window.__aimCoachHome) return;
     wanted = id;
     if (root.classList.contains("is-fan")) { await warm(id); if (wanted !== id || !root) return; }
     const box = root.querySelector(".es-ml-scene");
@@ -332,6 +333,7 @@
     root.querySelector(".es-ml-gunbtn")?.setAttribute("aria-expanded", String(menu === "gun"));
     const open = menu === "map", fan = root.querySelector(".es-ml-fan"), was = root.classList.contains("is-fan");
     if (open && !was) scene(S.map, id, n);
+    banner.setAttribute("aria-expanded", String(open));
     root.classList.toggle("is-fan", open);
     fan.inert = !open;
     root.querySelector(".es-ml-side").inert = root.querySelector(".es-ml-stage").inert = open;
@@ -340,6 +342,10 @@
     rows.unshift({ m: "", n: groups.length, id: "all" });
     const head = btn("es-ml-fanhead", undefined, "menu", "map");
     head.append(el("span", "", "Pick a map"));
+    if (window.__aimCoachHome) {
+      head.append(el("span", "ov-map-return", window.__aimLang?.code === "zh" ? "返回训练　×" : "Back to training　×"));
+      head.setAttribute("aria-label", window.__aimLang?.code === "zh" ? "关闭地图选择" : "Close map selection");
+    }
     fan.replaceChildren(head, ...rows.map((r) => {
       const b = btn(`es-ml-band${S.map === r.m ? " on" : ""}`, undefined, "map", r.m);
       b.setAttribute("aria-pressed", String(S.map === r.m));
@@ -349,7 +355,7 @@
       return b;
     }));
     if (window.__aimScenes) head.after(window.__aimScenes.entry());
-    if (window.__aimCoach) head.after(window.__aimCoach.entry());
+    if (window.__aimCoach && !window.__aimCoachHome) head.after(window.__aimCoach.entry());
     // playlist-v1: Playlists strip above Create (playlist.js owns the page).
     if (window.__aimPlaylist) {
       const pl = btn(`es-ml-band is-playlists${S.map === PL ? " on" : ""}`, undefined, "map", PL);
@@ -371,6 +377,7 @@
 
   function paintList() {
     if (S.map === PL) { // playlist-v3
+      root.classList.remove("ov-no-matches");
       const frag = document.createDocumentFragment(), on = PLX().selected();
       for (const r of PLX().rows(S.type, S.q)) {
         const b = btn(`es-ml-row${r.id === on ? " on" : ""}`, undefined, "plpick", r.id), who = el("div"), sub = el("p");
@@ -385,6 +392,7 @@
       return;
     }
     const list = shown(), box = root.querySelector(".es-ml-list");
+    root.classList.toggle("ov-no-matches", !list.length);
     if (!list.some((g) => g.key === S.sel) && list.length) S.sel = list[0].key;
     const frag = document.createDocumentFragment();
     for (const g of list) {
@@ -399,7 +407,12 @@
       else if (rank.cards?.get(g.code)?.isNew) b.append(el("em", "es-ml-new", "NEW"));
       frag.append(b);
     }
-    if (!list.length) frag.append(el("p", "es-ml-none", groups.length ? "No drills match." : ""));
+    if (!list.length && groups.length) {
+      const empty = el("div", "es-ml-empty");
+      empty.append(el("p", "es-ml-none", "No drills match."));
+      empty.append(btn("es-ml-reset", window.__aimLang?.code === "zh" ? "清除筛选" : "Clear filters", "reset"));
+      frag.append(empty);
+    }
     box.replaceChildren(frag);
   }
 
@@ -640,7 +653,7 @@
   function paintPlan() {
     if (S.map === PL) return; // playlist-v3: playlist.js owns the stage
     const box = root.querySelector(".es-ml-plan"), g = sel();
-    if (!g) { box.replaceChildren(); return; }
+    if (!g || root.classList.contains("ov-no-matches")) { box.replaceChildren(); return; }
     const p = planOf(g.code);
     paintFacts(g, p);
     if (plans.get(g.code) instanceof Promise) return; // keep the last map until this one is here
@@ -739,7 +752,7 @@
   function paintStage() {
     if (S.map === PL) { PLX().stage(root.querySelector(".es-ml-plan"), root.querySelector(".es-ml-foot")); return; } // playlist-v3
     const foot = root.querySelector(".es-ml-foot"), g = sel();
-    if (!g) { foot.replaceChildren(); root.querySelector(".es-ml-plan").replaceChildren(); return; }
+    if (!g || root.classList.contains("ov-no-matches")) { foot.replaceChildren(); root.querySelector(".es-ml-plan").replaceChildren(); return; }
     const who = el("div", "es-ml-who"), title = groupName("h1", g);
     title.title = desc(g.v);
     who.append(title);
@@ -879,13 +892,17 @@
       document.activeElement?.blur?.();
       return;
     }
+    if (a === "reset") { S.type = S.only = S.q = ""; root.querySelector(".es-ml-search input").value = ""; save(); return paint(false); }
     if (a === "type") { S.type = val; save(); return paint(false); }
     if (a === "sort") { S.sort = val; save(); return paint(false); }
     if (a === "only") { S.only = S.only === val ? "" : val; save(); return paint(false); }
     if (!g) return;
     if (a === "ver") { opened.delete(g.key); S.ver[g.key] = val; g.code = val; g.v = byCode.get(val); save(); return paint(); }
     if (a === "whole") { full = !full; return paintPlan(); }
-    if (a === "start") { save(); cardOf(g.code)?.querySelector(".al-wk-split-go")?.click(); return; }
+    if (a === "start") {
+      if (root.classList.contains("ov-no-matches")) return;
+      save(); cardOf(g.code)?.querySelector(".al-wk-split-go")?.click(); return;
+    }
     if (a === "fav") { for (const code of g.fav ? g.vers.map((x) => x.code).filter((k) => byCode.get(k).fav) : [g.code]) cardOf(code)?.querySelector(".al-wk-fav")?.click(); return; } // sync() repaints when the card changes
     if (a === "stats") return stats(g);
     if (a === "addpl") return window.__aimPlaylist?.add(g.code, b); // playlist-v1
@@ -906,8 +923,13 @@
 <section class="es-ml-stage"><div class="es-ml-plan"></div><div class="es-ml-foot"></div></section>
 <div class="es-ml-scene" aria-hidden="true"><i></i><img alt="" draggable="false" hidden><div><h2></h2><p></p></div></div><div class="es-ml-fanedge"></div><div class="es-ml-fan" inert></div>`;
     if (window.__aimScenes) root.querySelector('.es-ml-banner').after(window.__aimScenes.entry());
-    if (window.__aimCoach) root.querySelector(".es-ml-banner").after(window.__aimCoach.entry());
+    if (window.__aimCoach && !window.__aimCoachHome) root.querySelector(".es-ml-banner").after(window.__aimCoach.entry());
+    if (window.__aimCoachHome && window.__aimPlaylist) {
+      const lists = btn("coach-entry ov-queue-entry", window.__aimLang?.code === "zh" ? "训练清单" : "Playlists", "map", PL);
+      root.querySelector(".es-ml-banner").after(lists);
+    }
     root.querySelector(".es-ml-banner").addEventListener("pointerenter", () => {
+      if (window.__aimCoachHome) return;
       const g = S.map && groups.find((x) => x.v.map === S.map);
       warm(g ? mapKey(g.v) : "all");
     });
@@ -928,23 +950,33 @@
   }
 
   // Keys: / search, up / down pick, Enter start. Only while the lobby page is in front.
-  const free = () => root?.isConnected && !document.documentElement.classList.contains("aim-trainer-open") && root.checkVisibility?.() && !document.pointerLockElement && !document.body.classList.contains("al-training-active")
+  const free = () => root?.isConnected && !document.documentElement.classList.contains("ov-home-open") && !document.documentElement.classList.contains("aim-trainer-open") && root.checkVisibility?.() && !document.pointerLockElement && !document.body.classList.contains("al-training-active")
     && !document.querySelector(".al-wkr, .es-workshop-scrim, .hall-dialog, [role=dialog], [aria-modal=true]");
   document.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey || !free()) return;
     const inSearch = e.target === root.querySelector(".es-ml-search input");
     if (!inSearch && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    if (menu === "map" && !/^(Arrow(Up|Down)|Escape)$/.test(e.key)) return;
+    if (menu === "map" && !/^(Arrow(Up|Down|Left|Right)|Escape)$/.test(e.key)) return;
     if (e.key === "/" && !inSearch) { e.preventDefault(); e.stopPropagation(); root.querySelector("input").focus(); return; }
-    if (e.key === "Escape" && menu) { menu = ""; paintFilters(); return; }
-    if (e.key === "Enter" && (inSearch || e.target === document.body || e.target.closest?.(".es-ml-row"))) { e.preventDefault(); root.querySelector(".es-ml-go")?.click(); return; }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    if (menu === "map") {
-      const bands = [...root.querySelectorAll(".es-ml-band")], at = bands.indexOf(document.activeElement);
-      e.preventDefault();
-      bands[Math.min(bands.length - 1, Math.max(0, at + (e.key === "ArrowDown" ? 1 : -1)))]?.focus();
+    if (e.key === "Escape" && menu) {
+      const restore = menu;
+      menu = "";
+      paintFilters();
+      if (restore === "map") root.querySelector(".es-ml-banner")?.focus({ preventScroll: true });
       return;
     }
+    if (e.key === "Enter" && (inSearch || e.target === document.body || e.target.closest?.(".es-ml-row"))) { e.preventDefault(); root.querySelector(".es-ml-go")?.click(); return; }
+    if (menu === "map" && e.key.startsWith("Arrow")) {
+      const bands = [...root.querySelectorAll(".es-ml-band")], at = bands.indexOf(document.activeElement);
+      const grid = window.__aimCoachHome;
+      const columns = grid ? getComputedStyle(root.querySelector(".es-ml-fan")).gridTemplateColumns.split(" ").length : 1;
+      const delta = { ArrowDown: columns, ArrowUp: -columns, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!delta || (!grid && !["ArrowDown", "ArrowUp"].includes(e.key))) return;
+      e.preventDefault();
+      bands[Math.min(bands.length - 1, Math.max(0, at + delta))]?.focus();
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     if (S.map === PL) { e.preventDefault(); PLX()?.step(e.key === "ArrowDown" ? 1 : -1, S.type, S.q); paint(); root.querySelector(".es-ml-row.on")?.scrollIntoView({ block: "nearest" }); return; }
     const list = shown(), i = list.findIndex((g) => g.key === S.sel), n = list[Math.min(list.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1)))];
     if (!n) return;
@@ -987,16 +1019,17 @@
     if (root.querySelector(".es-ml-name")) return; // renaming
     signature = sig;
     read(view);
-    if (!booted && !store.get(PICKS, null)) menu = "map";
+    if (!booted && !store.get(PICKS, null) && !window.__aimCoachHome) menu = "map";
     // lobby-launch-maps-v1 (30 Nov 2026, user): each time the game starts, the lobby opens on the map picker with
     // All maps, not on the map picked last time. sessionStorage lives until the game closes, so coming back from a
     // round keeps the map you were on.
     // creator-back-picker-v1: the Creator's Lobby button opens the lobby on the map picker.
     if (!booted) try { if (sessionStorage.getItem("es-ml-picker")) { sessionStorage.removeItem("es-ml-picker"); menu = "map"; } } catch {}
-    if (!booted) { let first = false; try { first = !sessionStorage.getItem("es-ml-launched"); sessionStorage.setItem("es-ml-launched", "1"); } catch {} if (first) { S.map = S.type = S.only = ""; menu = "map"; save(); } }
+    if (!booted && !window.__aimCoachHome) { let first = false; try { first = !sessionStorage.getItem("es-ml-launched"); sessionStorage.setItem("es-ml-launched", "1"); } catch {} if (first) { S.map = S.type = S.only = ""; menu = "map"; save(); } }
     if (!booted || !byKey.has(S.sel)) { booted = true; if (!byKey.has(S.sel)) S.sel = shown()[0]?.key || groups[0]?.key || ""; }
     paint();
     root.querySelector(".es-ml-row.on")?.scrollIntoView({ block: "nearest" });
+    window.__aimCoachHome?.mounted(root, !!focus || menu === "map");
     setTimeout(shrink, 1200);
   }
 
@@ -1005,9 +1038,11 @@
     root: () => root,
     ready: () => !!(root && root.isConnected && groups.length && !document.body.classList.contains("al-training-active")),
     drills: () => groups.map((g) => ({ code: g.code, codes: g.vers.map((x) => x.code), name: g.name, map: g.v.map, mapId: g.v.mapId, type: g.v.type, best: g.v.best, unit: g.v.unit, src: g.v.src })),
-    start(code) { const b = cardOf(code)?.querySelector(".al-wk-split-go"); if (!b) return false; b.click(); return true; },
+    start(code) { const b = cardOf(code)?.querySelector(".al-wk-split-go"); if (!b) return false; window.__aimCoachHome?.leave(); b.click(); return true; },
     // playlist-v3: open the Playlists map (from Add to playlist, the end of a run, the paused bar).
-    showPlaylists() { if (!root) return; S.map = PL; S.type = S.only = S.q = ""; menu = ""; full = false; const i = root.querySelector(".es-ml-search input"); if (i) i.value = ""; save(); paint(false); },
+    showPlaylists() { if (!root) return; window.__aimCoachHome?.leave(); S.map = PL; S.type = S.only = S.q = ""; menu = ""; full = false; const i = root.querySelector(".es-ml-search input"); if (i) i.value = ""; save(); paint(false); },
+    showMaps() { if (root) { window.__aimCoachHome?.leave(); menu = "map"; paintFilters(); root.querySelector(".es-ml-band.on")?.focus({ preventScroll: true }); } },
+    closeMenus() { if (root && menu) { menu = ""; paintFilters(); } },
     repaint() { if (root && S.map === PL) paint(); },
     plan: planSvg, // plan-share-v1: (code, width, height, whole) -> <svg> of the drill's flat map, or null
     isOpen: () => !!(root && S.map === PL),

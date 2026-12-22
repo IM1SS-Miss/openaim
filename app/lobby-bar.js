@@ -251,12 +251,12 @@
       perkCardEl.style.setProperty("--arrow", (r.left + r.width / 2 - left - 6) + "px");
     });
     anchor.addEventListener("mouseleave", () => { perkHide = setTimeout(() => { perkCardEl.hidden = true; }, 120); });
-    anchor.addEventListener("click", () => { perkCardEl.hidden = true; });
+    anchor.addEventListener("click", () => { if (perkCardEl) perkCardEl.hidden = true; });
   }
 
   function syncBar() {
 
-    syncDiscordContact();
+    if (!window.__aimDesktop?.coachAssessment) syncDiscordContact();
     const topnavRight = document.querySelector(".hall-topnav > .hall-topnav-right");
     if (!topnavRight) return;
     const previousElement = topnavRight.previousElementSibling;
@@ -278,6 +278,7 @@
     toolsButton.className = "es-bar-btn es-tools-btn";
     toolsButton.setAttribute("aria-expanded", "false");
     toolsButton.innerHTML = '<span>Tools</span><i class="es-ml-chev"></i>';
+    toolsButton.setAttribute("aria-label", "Tools");
     const toolsMenu = document.createElement("div");
     toolsMenu.className = "es-tools-menu";
     toolsMenu.hidden = true;
@@ -355,7 +356,20 @@
     supportLink.rel = "noopener noreferrer";
     supportLink.title = "Support openVaim on Ko-fi: pays for the Workshop server and development, and unlocks supporter perks on the leaderboards";
     supportLink.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6.5A1.5 1.5 0 0 1 4.5 5h12A1.5 1.5 0 0 1 18 6.5V7h.5a4 4 0 0 1 0 8H18v.5A3.5 3.5 0 0 1 14.5 19h-7A4.5 4.5 0 0 1 3 14.5Zm15 2.5v4h.5a2 2 0 0 0 0-4Z"/><path class="es-kofi-heart" d="M10.5 15.2 7.9 12.7a1.8 1.8 0 0 1 2.6-2.5 1.8 1.8 0 0 1 2.6 2.5Z"/></svg><span>Buy me a Ko-fi</span>';
-    bar.prepend(supportLink);
+    if (window.__aimDesktop?.coachAssessment) {
+      const importer = document.createElement("button");
+      importer.type = "button";
+      importer.className = "es-bar-btn";
+      importer.innerHTML = UPDATE_ICON + "<span>Import VALORANT settings</span>";
+      importer.addEventListener("click", () => window.__aimValorantImporter?.open());
+      const discord = document.createElement("a");
+      discord.className = "es-bar-btn";
+      discord.target = "_blank";
+      discord.rel = "noopener noreferrer";
+      discord.href = "https://discord.gg/W2RWG392Rm";
+      discord.innerHTML = DISCORD_LOGO + "<span>Discord Support</span>";
+      toolsMenu.append(importer, discord, supportLink);
+    } else bar.prepend(supportLink);
     perkCard(supportLink);
 
     bar.appendChild(accountControl());

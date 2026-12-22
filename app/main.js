@@ -89,7 +89,7 @@ const HIDE_CSS = `
 const UI_CSS = fs.readFileSync(path.join(__dirname, "ui.css"), "utf-8");
 // Esports broadcast look for the whole app (lobby, results, HUD, menus, studio).
 // match-lobby-v1: VALORANT Training as one screen (match-lobby.js / match-lobby.css).
-const THEME_CSS = ["theme-esports.css", "match-lobby.css", "personal-coach.css", "scene-library.css", "playlist.css", "workshop-layout.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
+const THEME_CSS = ["theme-esports.css", "match-lobby.css", "personal-coach.css", "scene-library.css", "playlist.css", "workshop-layout.css", "movement-hud.css", "coach-home.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
 const drillPlan = require("./drill-plan"); // drill-plan-v1: bot spots for the lobby's drill map
 const drill3d = require("./drill-3d"); // workshop-3d-v1: 3D card pictures in the Community Workshop
 const DRILL_3D_DIR = () => path.join(app.getPath("userData"), "drill-3d");
@@ -267,7 +267,7 @@ function themeFor(code) {
     return Object.hasOwn(strings, text) ? prefix + JSON.stringify(label.replace(text, () => strings[text])) : rule;
   });
 }
-const LANG_HEAD = `<script>(() => { let c = "en";
+const LANG_HEAD = `<script>(() => { let c = /^zh/i.test(navigator.language) ? "zh" : "en";
 try { const saved = localStorage.getItem("aim-ui-lang"); if (${JSON.stringify(LANG_CODES)}.includes(saved)) c = saved; } catch {}
 document.documentElement.lang = c === "zh" ? "zh-CN" : c;
 if (c !== "en") document.write('<script src="${LANG_PACK}' + c + '.js"><\\/script>');
@@ -309,6 +309,8 @@ const UI_SCRIPTS = [
   ["MATCH LOBBY", MATCH_LOBBY_JS],
   ["NATIVE ROUND", NATIVE_ROUND_UI_JS],
   ["PLAYLIST", PLAYLIST_JS],
+  ["COACH HOME MODEL", fs.readFileSync(path.join(__dirname, "coach-home-model.js"), "utf8")],
+  ["COACH HOME", fs.readFileSync(path.join(__dirname, "coach-home.js"), "utf8")],
   ["AGENT PICKER", AGENT_PICKER_JS],
   ["SCOPE ZOOM SETTING", SCOPE_ZOOM_SETTING_JS],
   ["NATIVE VIDEO SETTING", NATIVE_VIDEO_SETTING_JS],
