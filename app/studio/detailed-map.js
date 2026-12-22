@@ -52,7 +52,40 @@ async function trimmed(geometry, matrix, mask) {
   return out;
 }
 
-async function rewrap(source, mask) {
+// Instance attributes live on the geometry. Once the retained transforms
+// change order, their lightmap rectangles and material slots must follow.
+// Share the large vertex buffers and keep the game's geometry untouched.
+function retainedGeometry(source, keep) {
+  const attributes = Object.entries(source.attributes);
+  if (!attributes.some(([, a]) => a.isInstancedBufferAttribute)) return source;
+  const out = new THREE.BufferGeometry();
+  out.name = source.name;
+  out.setIndex(source.index);
+  out.groups = source.groups.map(group => ({ ...group }));
+  out.setDrawRange(source.drawRange.start, source.drawRange.count);
+  out.boundingBox = source.boundingBox?.clone() ?? null;
+  out.boundingSphere = source.boundingSphere?.clone() ?? null;
+  for (const [name, attr] of attributes) {
+    if (!attr.isInstancedBufferAttribute) {
+      out.setAttribute(name, attr);
+      continue;
+    }
+    const { array, itemSize, normalized, meshPerAttribute } = attr;
+    const values = new array.constructor(keep.length * itemSize);
+    for (let n = 0; n < keep.length; n++) {
+      const start = Math.floor(keep[n] / meshPerAttribute) * itemSize;
+      values.set(array.subarray(start, start + itemSize), n * itemSize);
+    }
+    const selected = new THREE.InstancedBufferAttribute(values, itemSize, normalized);
+    selected.name = attr.name;
+    selected.gpuType = attr.gpuType;
+    selected.setUsage(attr.usage);
+    out.setAttribute(name, selected);
+  }
+  return out;
+}
+
+export async function rewrap(source, mask) {
   source.updateMatrixWorld(true);
   const group = new THREE.Group();
   group.name = "detailed-map";
@@ -69,8 +102,7 @@ async function rewrap(source, mask) {
       geometry = await trimmed(geometry, o.matrixWorld, mask);
       if (!geometry) continue;
     }
-    const mesh = o.isInstancedMesh ? new THREE.InstancedMesh(geometry, o.material, o.count) : new THREE.Mesh(geometry, o.material);
-    mesh.name = o.name;
+    let mesh;
     if (o.isInstancedMesh) {
       // Keep only the copies inside the map; the game's own buffers stay untouched.
       const keep = [];
@@ -80,11 +112,12 @@ async function rewrap(source, mask) {
         if (!mask || (!outside(mask, box) && !mask.far((box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2))) keep.push(i);
       }
       if (!keep.length) continue;
+      if (keep.length !== o.count) geometry = retainedGeometry(geometry, keep);
+      mesh = new THREE.InstancedMesh(geometry, o.material, keep.length);
       if (keep.length === o.count) {
         mesh.instanceMatrix = o.instanceMatrix;
         if (o.instanceColor) mesh.instanceColor = o.instanceColor;
       } else {
-        mesh.count = keep.length;
         keep.forEach((i, n) => {
           one.fromArray(o.instanceMatrix.array, i * 16);
           mesh.setMatrixAt(n, one);
@@ -92,7 +125,8 @@ async function rewrap(source, mask) {
         });
       }
       mesh.computeBoundingSphere();
-    }
+    } else mesh = new THREE.Mesh(geometry, o.material);
+    mesh.name = o.name;
     mesh.matrixAutoUpdate = false;
     mesh.matrix.copy(o.matrixWorld);
     mesh.matrixWorld.copy(o.matrixWorld);
