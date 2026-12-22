@@ -116,6 +116,7 @@ function downloads() {
 const downloadedList = () => [...downloads().values()].sort((a, b) => b.at - a.at);
 const coachBridge = require("./personal-coach-bridge.cjs");
 const weaponFeedback = require("./weapon-feedback.cjs");
+const botMotion = require("./bot-motion.cjs");
 const COACH_JS = fs.readFileSync(path.join(__dirname, "personal-coach.js"), "utf-8");
 const MATCH_LOBBY_JS = fs.readFileSync(path.join(__dirname, "match-lobby.js"), "utf-8");
 // playlist-v1 (3 Dec 2026): Playlists in the lobby, drills played back to back (playlist.js / playlist.css).
@@ -1403,6 +1404,10 @@ async function handle(req, res) {
       body = Buffer.from(coachBridge.adaptView(markSceneTitles(body.toString("utf-8"))));
     } else if (requested.endsWith("/next/js/DXHU7cEs.js")) {
       body = Buffer.from(weaponFeedback.adaptViewmodel(body.toString("utf-8")));
+    } else if (requested.endsWith("/next/js/BiMsX6Xn.js")) {
+      body = Buffer.from(botMotion.adaptBehavior(body.toString("utf-8")));
+    } else if (requested.endsWith("/next/js/CnrSARj_.js")) {
+      body = Buffer.from(botMotion.adaptRenderer(body.toString("utf-8")));
     }
     res.writeHead(200, {
       "Content-Type": MIME[path.extname(mod).toLowerCase()] || "application/octet-stream",

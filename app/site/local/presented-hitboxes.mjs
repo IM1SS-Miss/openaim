@@ -6,7 +6,9 @@ const epoch=()=>performance.timeOrigin+performance.now();
 export function markPresentedPress(at){pressAt=Number.isFinite(at)?at:epoch();}
 export function consumePresentedPress(){pressAt=null;}
 export function beginPresentedFrame(nextOwner,tick){
- if(owner!==nextOwner){owner=nextOwner;frames=[];}
+ // A restart or a rewind can reuse actor IDs, template IDs and birth ticks.
+ // A click from the previous timeline must not select its head or camera pose.
+ if(owner!==nextOwner||tick<frames.at(-1)?.tick){owner=nextOwner;frames=[];pressAt=null;}
  return {owner:nextOwner,tick,targets:new Map(),at:0};
 }
 export function addPresentedTarget(frame,actor,position,yaw,pose){
