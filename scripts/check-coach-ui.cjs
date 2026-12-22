@@ -162,6 +162,25 @@ async function checks(win) {
   assert.ok(await js("document.activeElement === document.querySelector('.es-ml-banner')"));
   await until(find('.es-ml-plan > svg'));
   await capture('free-training');
+  const composition = await js(`(() => {
+    const field = document.querySelector('.es-ml-search input');
+    field.focus();
+    const selected = document.querySelector('.es-ml-row.on')?.dataset.val;
+    let launches = 0;
+    const block = e => { launches++; e.preventDefault(); e.stopImmediatePropagation(); };
+    document.querySelector('.es-ml-go').addEventListener('click', block, true);
+    field.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    const allowed = ['ArrowDown', 'Enter', 'Escape'].map(key => field.dispatchEvent(
+      new KeyboardEvent('keydown', { key, isComposing: true, bubbles: true, cancelable: true })));
+    field.dispatchEvent(new CompositionEvent('compositionend', { data: '训练', bubbles: true }));
+    allowed.push(field.dispatchEvent(new KeyboardEvent('keydown',
+      { key: 'Enter', keyCode: 229, bubbles: true, cancelable: true })));
+    document.querySelector('.es-ml-go').removeEventListener('click', block, true);
+    return { allowed, launches, focus: document.activeElement === field,
+      same: selected === document.querySelector('.es-ml-row.on')?.dataset.val };
+  })()`);
+  assert.deepEqual(composition, { allowed: [true, true, true, true], launches: 0, focus: true, same: true });
+  console.log('PASS composition keystrokes stay in the search field');
   await js("const field=document.querySelector('.es-ml-search input');field.focus();field.value='__no_matching_drill__';field.dispatchEvent(new Event('input',{bubbles:true}));");
   await until(find('.es-ml-reset'));
   await key('Enter');

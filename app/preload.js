@@ -4,6 +4,21 @@
 // out of fullscreen.
 const { contextBridge, ipcRenderer, webFrame } = require("electron");
 
+// Candidate selection belongs to the text editor, not the lobby's Enter,
+// Escape and arrow shortcuts. Leave the browser's default IME action intact.
+// This preload runs before the page registers its capture-phase shortcuts.
+const composing = new WeakSet();
+window.addEventListener("compositionstart", e => composing.add(e.target), true);
+for (const type of ["compositionend", "focusout"]) {
+  window.addEventListener(type, e => composing.delete(e.target), true);
+}
+window.addEventListener("keydown", e => {
+  if (!(e.isComposing || e.keyCode === 229 || e.key === "Process" || composing.has(e.target))) return;
+  if (e.target?.matches?.("input, textarea") || e.target?.isContentEditable) {
+    e.stopImmediatePropagation();
+  }
+}, true);
+
 // new-player-defaults-v1 (14 Nov 2026): a brand-new player (nothing saved yet for the game's address)
 // starts with Kuronami melee, Champions 2021 Vandal, Recon Phantom and every pre-aim aid off. Runs before
 // any page script; a player with saved data (e.g. updating from 1.3.0) is left exactly as they were.

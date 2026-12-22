@@ -5,14 +5,22 @@
 // installed Visual Studio into app/build/vc-runtime; package.json puts it in resources/native. Runs in prebuild.
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "app", "build", "vc-runtime");
 const roots = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles].filter(Boolean).map(p => path.join(p, "Microsoft Visual Studio"));
 const found = [];
 const dirs = (p) => { try { return fs.readdirSync(p, { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name); } catch { return []; } };
-for (const vs of roots) for (const year of dirs(vs)) for (const ed of dirs(path.join(vs, year))) {
-  const msvc = path.join(vs, year, ed, "VC", "Redist", "MSVC");
+const installs = new Set(roots.flatMap(vs => dirs(vs).flatMap(year =>
+  dirs(path.join(vs, year)).map(ed => path.join(vs, year, ed)))));
+const locator = roots.map(vs => path.join(vs, "Installer", "vswhere.exe")).find(file => fs.existsSync(file));
+if (locator) {
+  const installed = execFileSync(locator, ["-products", "*", "-property", "installationPath", "-utf8"], { encoding: "utf8", windowsHide: true });
+  for (const dir of installed.split(/\r?\n/).filter(Boolean)) installs.add(dir);
+}
+for (const install of installs) {
+  const msvc = path.join(install, "VC", "Redist", "MSVC");
   for (const ver of dirs(msvc).filter(v => /^\d+\.\d+\.\d+$/.test(v))) {
     for (const crt of dirs(path.join(msvc, ver, "x64")).filter(n => /^Microsoft\.VC\d+\.CRT$/.test(n))) {
       found.push({ ver, dir: path.join(msvc, ver, "x64", crt) });
