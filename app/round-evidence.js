@@ -112,7 +112,18 @@
     if (data.weapon === 'mixed') limited.push('本轮混用武器');
     if (!data.sceneHash) limited.push('缺少场景版本');
     note((data.native ? '原生训练' : data.noFire ? '无枪跟练' : data.weapon === 'mixed' ? '混用武器' :
-      data.weapon?.toUpperCase() || '武器未记录') + ' · 仅本轮可见，离开结算后清除');
+      data.weapon?.toUpperCase() || '武器未记录') + ' · 未手动归档的明细离开结算后清除');
+    if (window.__aimDesktop?.archiveRound && !limited.length && !data.noFire && !data.tracking && data.valid &&
+        data.shots > 0 && data.rows.length === data.shots) {
+      const save = el('button', '保存逐枪记录到本机专项档案');
+      save.type = 'button';
+      save.onclick = async () => {
+        save.disabled = true;
+        try { save.textContent = await window.__aimDesktop.archiveRound(data) ? '已保存，可在枪法专项查看' : '本轮已归档'; }
+        catch { save.textContent = '保存失败，请核对记录或重试'; save.disabled = false; }
+      };
+      body.append(save);
+    }
     if (limited.length) note(limited.join(' · ') + '。仅供回看，请勿与其他轮次比较。', 'evidence-warn');
     else note('比较时请保持相同引擎、场景版本、武器、时长和设置。');
     if (data.cageFallback) note('本轮 Web 训练用球形烟雾代替烟笼，保留时长。遮挡范围与编辑器里的圆柱预览不同。', 'evidence-warn');

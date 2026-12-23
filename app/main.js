@@ -833,6 +833,7 @@ ipcMain.handle('aim:coach:lab', (event, action, text, include) => {
   const frame = event.senderFrame;
   if (!frame || frame !== mainWindow?.webContents.mainFrame || new URL(frame.url).origin !== ORIGIN ||
       !/^\/aim\/?$/.test(new URL(frame.url).pathname)) throw Error('仅支持本机训练大厅。');
+  if (action === 'archive') return aimLab.archive(text);
   const question = typeof text === 'string' ? text.slice(0,256) : '';
   if (action === 'query') return aimLab.query(question, '', include === true);
   return aimLab.openLab(mainWindow, true, question);

@@ -96,8 +96,8 @@
       const advice = await window.__aimDesktop.aimAdvice(query || '今天练什么', true);
       data.aimReference = {
         evidence: advice.evidence, plan: advice.plan?.label,
-        cards: advice.matches.map(({ knowledgeId, condition, correction, verificationMetric, citation, confidence }) =>
-          ({ knowledgeId, condition, correction, verificationMetric, source: citation.title, scope: citation.kind, confidence })),
+        cards: advice.matches.map(({ knowledgeId, condition, correction, verificationMetric, citation, confidence, boundary }) =>
+          ({ knowledgeId, condition, correction, verificationMetric, boundary, source: citation.title, scope: citation.kind, confidence })),
       };
       return data;
     }

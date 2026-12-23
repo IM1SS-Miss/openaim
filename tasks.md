@@ -60,6 +60,12 @@ T-019 音效和 T-020 技能为 P1。补充包的 41 项素材状态与本表的
 
 ## 5. 当前任务卡
 
+### T-029 长期档案、逐枪复盘与教材核验
+
+在 `app/aim-lab/` 实现独立本机档案、可追溯落点、同条件趋势与备份恢复。`app/round-evidence.js` 增加原场景手动归档，原教练基准保持独立。`app/cn-knowledge.cjs` 只检索通过来源和适用范围核验的版本。[核验表](docs/aim-knowledge-review.zh-CN.md)覆盖 50 张卡、10 个来源。专业教练签审和真人效果校准待完成。
+
+验证通过。`npm --prefix app test` 共 244 项，`npm --prefix app run test:aim` 覆盖逐枪统计、重启读取、导入回滚与删除。`node scripts/check-coach-ui.cjs --analysis` 检查大厅对话，`node scripts/check-aim-ui.cjs --built --preview` 检查独立目录和模拟复盘。
+
 ### T-028 离线教材与个人证据
 
 扩充 `app/aim-lab/knowledge.json` 至 50 张，区分资料来源和个人证据。`app/aim-lab/advice.cjs` 将同条件成绩和原教练评估用于离线问答、专项练习及原对话摘要。保持原有正式计划门槛。自编题集 62/62 前三命中，10/10 无解题未引用。执行 `npm --prefix app run test:aim` 和 `node scripts/check-coach-ui.cjs --analysis`。自测通过，门槛待真人校准。

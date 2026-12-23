@@ -1,4 +1,5 @@
 import { modes, createRound, count, duration } from './round.mjs';
+import { openArchive } from './archive.mjs';
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
@@ -16,7 +17,8 @@ async function search(text, category = '') {
   $('query').value = text;
   $('category').value = category;
   const results = $('results');
-  const { answer, matches, evidence, plan } = await window.aimLab.ask(text, category);
+  const { answer, matches, evidence, plan } = await window.aimLab.ask(text, category).catch(() =>
+    ({ answer:'档案读取失败，请检查存储空间和版本。原档案已保留。', matches:[] }));
   if (request !== lookup) return;
   results.replaceChildren();
   if (evidence) add(results, 'p', evidence).className = 'evidence';
@@ -31,14 +33,14 @@ async function search(text, category = '') {
   for (const [i, card] of matches.entries()) {
     const article = add(results, 'article', '');
     add(article, 'h3', card.title);
-    add(article, 'p', i ? card.condition + '。' + card.correction + ' ' + card.verificationMetric : answer);
+    add(article, 'p', i ? card.condition + '。' + card.correction + ' ' + card.verificationMetric + ' ' + card.boundary : answer);
     const more = add(article, 'details', '');
     add(more, 'summary', '可能原因与来源 · ' + card.knowledgeId);
     add(more, 'p', card.possibleCauses);
     const ref = card.citation;
     add(article, 'footer', ref.kind);
     add(article, 'p', '资料置信度 · ' + card.confidence.label + '。' + card.confidence.reason);
-    add(more, 'p', ref.author + ' · ' + ref.title + '。' + ref.basis);
+    add(more, 'p', ref.author + ' · ' + ref.title + ' · ' + ref.section + '。' + ref.basis);
     add(more, 'p', ref.url);
     if (card.recommendedDrill && modes[card.recommendedDrill]) {
       add(article, 'button', '选择' + modes[card.recommendedDrill].label + ' ↗').onclick =
@@ -54,6 +56,14 @@ for (const b of $('examples').children) b.onclick = () => search(b.textContent);
 $('personal').onclick = () => search('根据我的成绩今天练什么');
 window.aimLab.onQuestion(text => { if (!round) search(text); });
 let remaining = null;
+$('profile').onclick = () => openArchive();
+$('archive').onclose = () => {
+  search(modes[mode].query);
+};
+window.addEventListener('archive-change', () => {
+  $('history').textContent = '在训练档案中查看历史成绩。';
+  select(mode);
+});
 
 function paint(target) {
   const { x, y, radius } = target;
@@ -102,6 +112,7 @@ for (const [id, m] of Object.entries(modes)) {
   b.onclick = () => select(id);
 }
 function lock(active) {
+  $('profile').disabled = $('history').inert = active;
   $('cancel').hidden = !active;
   $('start').hidden = $('retest').hidden = active;
   $('easy').disabled = active;
@@ -138,9 +149,11 @@ function finish(aborted) {
     $('hint').textContent += remaining ? ' 计划还剩 1 轮练习和 1 轮复测。' : ' 下一轮是独立复测。';
   }
   const prior = lookup;
-  window.aimLab.record({ ...s, width: canvas.clientWidth }).then(() => {
+  window.aimLab.record({ ...s, width: canvas.clientWidth }).then(profile => {
+    const review = add(row, 'button', s.mode === 'track' ? '查看覆盖率' : '逐枪复盘');
+    review.onclick = () => openArchive(profile.id);
     if (!round && prior === lookup) search(modes[s.mode].query);
-  }).catch(() => { if (!round) $('hint').textContent = '本次记录未用于分析。'; });
+  }).catch(() => { add(row,'span','　保存失败，本轮未归档。'); });
 }
 function tick() {
   const ms = performance.now() - start;

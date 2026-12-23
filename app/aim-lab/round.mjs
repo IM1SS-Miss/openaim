@@ -13,6 +13,7 @@ export function createRound(mode, retest, easy) {
   const radius = modes[mode].radius * (easy ? 1.4 : 1);
   const keys = new Set();
   let hits = 0, samples = 0, early = 0, missing = 0, moved = false, elapsed = 0;
+  const shots = [];
   let done = false;
   function target() {
     if (mode === 'track') {
@@ -23,10 +24,6 @@ export function createRound(mode, retest, easy) {
     const [x, y] = grid[samples % grid.length];
     return { x: retest ? 800 - x : x, y: retest ? 440 - y : y, radius };
   }
-  function inside(pointer) {
-    const { x, y } = target();
-    return !!pointer && Math.hypot(pointer.x - x, pointer.y - y) <= radius;
-  }
   function key(code, down) {
     if (code !== 'KeyA' && code !== 'KeyD') return;
     if (down) { keys.add(code); moved = true; }
@@ -35,14 +32,17 @@ export function createRound(mode, retest, easy) {
   function click(pointer, time) {
     if (done || mode === 'track') return;
     elapsed = time;
-    let valid = true;
+    let input = 'ok';
     if (mode === 'stop') {
-      if (keys.size) { early++; valid = false; }
-      else if (!moved) { missing++; valid = false; }
+      if (keys.size) { early++; input = 'early'; }
+      else if (!moved) { missing++; input = 'missing'; }
       moved = false;
     }
-    const hit = valid && inside(pointer);
+    const spot = target();
+    const dx = pointer.x - spot.x, dy = pointer.y - spot.y;
+    const hit = input === 'ok' && Math.hypot(dx, dy) <= radius;
     if (hit) hits++;
+    shots.push({ time, dx, dy, input, hit });
     done = ++samples === count;
     return hit;
   }
@@ -51,11 +51,12 @@ export function createRound(mode, retest, easy) {
     elapsed = time;
     if (mode !== 'track') return;
     if (time >= duration) { done = true; return; }
-    if (inside(pointer)) hits++;
+    const spot = target();
+    if (pointer && Math.hypot(pointer.x - spot.x, pointer.y - spot.y) <= radius) hits++;
     samples++;
   }
   function stats() {
-    return { mode, retest, easy, hits, samples, early, missing, elapsed, done,
+    return { mode, retest, easy, hits, samples, early, missing, elapsed, done, shots,
       rate: samples ? hits / samples : null, moving: keys.size > 0, moved };
   }
   return { target, key, click, frame, stats };

@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { ask } = require('../app/cn-knowledge.cjs');
+const { ask, verified } = require('../app/cn-knowledge.cjs');
 const book = require('../app/aim-lab/knowledge.json');
 const cases = require('./cn-questions.json');
 
@@ -31,12 +31,17 @@ test('source withdrawal, pending review, scope and evidence all gate retrieval b
   copy.sources[stop.source].active = true;
   stop.reviewStatus = 'pending';
   assert.equal(query().length, 0);
-  stop.reviewStatus = 'reference';
+  stop.reviewStatus = 'source_checked';
   stop.evidence = 'video';
   assert.equal(query().length, 0);
-  assert.equal(ask('急停', { evidence: 'video' }, copy).matches.length, 1);
+  assert.equal(ask('急停', { evidence: 'video' }, copy).matches.length, 0, 'changed conditions need re-review');
+  stop.evidence = 'general';
+  assert.equal(query().length, 1);
+  stop.correction = 'unreviewed replacement';
+  assert.equal(query().length, 0);
   assert.equal(ask('急停', { category: 'position' }).matches.length, 0);
   for (const c of book.cards) {
+    assert.ok(verified(book,c) && c.boundary && book.sources[c.source].section);
     assert.ok(book.sources[c.source].url.startsWith('https://'));
     if (c.category === 'position') assert.equal(c.recommendedDrill, null);
   }

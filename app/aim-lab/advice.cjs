@@ -43,7 +43,7 @@ function groupFor(rows, mode) {
   const latest = rows.find(r => !mode || r.mode === mode);
   if (!latest) return [];
   return rows.filter(r => r.mode === latest.mode && r.width === latest.width &&
-    r.easy === latest.easy && r.retest === latest.retest).slice(0,3);
+    r.easy === latest.easy && r.retest === latest.retest && r.layout === latest.layout).slice(0,3);
 }
 
 function describeLab(group) {
@@ -62,6 +62,13 @@ function describeLab(group) {
     '尚无足够重复异常，单轮或缺帧数据只作观察。';
   const goal = mode === 'stop' && errors('missing') > errors('early') ? '先确保每个新靶都有一次新的横移输入。' :
     mode === 'stop' && !errors('early') && !errors('missing') ? '本组按键顺序合规，下一轮观察点击是否落在圆内。' : drills[mode][2];
+  if (group[0].shots?.length) {
+    const { analyzeRun } = require('./shot-analysis.cjs');
+    const latest = analyzeRun(group[0]);
+    const direction = Object.entries(latest.directions).map(([d,n]) => d + n).join('、');
+    summary += '\n最近一轮落点误差中位数 ' + latest.medianError.toFixed(1) + ' 个画布单位。合规脱靶 ' +
+      latest.misses + ' 枪（' + direction + '）。方向相对靶心，无法据此确定过甩。';
+  }
   return { summary, confidence, basis, mode, easy, goal, repeated, group };
 }
 
@@ -78,20 +85,21 @@ function describeCoach(row) {
 function advise(question, category, rows, coach) {
   const q = typeof question === 'string' ? question.trim().slice(0,256) : '';
   let result = ask(q,{ category });
-  const general = /训练数据|个人训练|今天练|今天怎么练|练什么|怎么练习好|薄弱|优先练|我的训练|我的成绩|训练计划|最近|上一轮|本轮|推荐|个性化|分析我|表现如何|复盘我|有效样本|我的枪法|我的命中率/.test(q);
+  const general = /长期|档案|逐枪|趋势|进步|训练数据|个人训练|今天练|今天怎么练|练什么|怎么练习好|薄弱|优先练|我的训练|我的成绩|训练计划|最近|上一轮|本轮|推荐|个性化|分析我|表现如何|复盘我|有效样本|我的枪法|我的命中率/.test(q);
   const broad = general && result.matches.length && result.matches.every(card =>
     card.terms.every(term => ['枪法','命中率','练枪'].includes(term)));
   const primary = broad ? null : result.matches[0];
   if (!primary && (!general || (!broad && result.reason !== 'unmatched') || category === 'position')) return result;
   const position = primary?.category === 'position';
   if (position && primary.knowledgeId !== 'hold') return { ...result, evidence: '个人证据不足。枪数无法判断身位，请按下方条件核对本人画面。' };
-  const mode = primary?.recommendedDrill;
+  const mode = primary?.knowledgeId === 'bias' ? rows.find(r => r.mode !== 'track')?.mode || 'switch' : primary?.recommendedDrill;
   if (primary && !mode && !position) return { ...result, evidence: '本机没有直接测量这个动作，以下仅供复核。' };
   const ability = position ? 'duel' : mode === 'switch' ? 'placement' : null;
   const baseline = coach.find(r => primary ? r.ability === ability : category !== 'aim' || r.ability === 'placement');
   const group = position ? [] : groupFor(rows, mode);
   let lab = group.length ? describeLab(group) : null;
-  if (!primary && !/上一轮|本轮|最近一轮/.test(q)) {
+  const latestOnly = /上一轮|本轮|最近一轮|逐枪|趋势/.test(q);
+  if (!primary && !latestOnly) {
     // Prefer a repeating signal over a single recent sample. Do not rank unlike percentages.
     for (const id of new Set(rows.map(r => r.mode))) {
       const candidate = describeLab(groupFor(rows, id));
@@ -100,21 +108,28 @@ function advise(question, category, rows, coach) {
   }
   const origin = baseline && describeCoach(baseline);
   const chosen = origin && (!lab || /基准|初测|原教练|评估/.test(q) ||
-    (!primary && !/上一轮|本轮|最近一轮/.test(q) && baseline.selected && !lab.repeated)) ? origin : lab;
+    (!primary && !latestOnly && baseline.selected && !lab.repeated)) ? origin : lab;
   if (!chosen) return { ...result, evidence: '个人证据不足。请先完成对应练习或个人教练评估，未测量不代表薄弱。' };
   if (!primary) result = ask(chosen.mode ? drills[chosen.mode][1] : '架枪', { category });
   const other = chosen === lab ? origin : lab;
   const rounds = chosen.repeated ? 2 : 1;
   const plan = chosen.mode && result.matches.length ? { mode: chosen.mode, easy: chosen.easy ?? false, rounds,
     label: drills[chosen.mode][0] + ' · ' + rounds + ' 轮练习 + 1 轮复测' } : null;
-  const evidence = [chosen.summary, '个人判断 · ' + chosen.confidence + '。' + chosen.basis,
+  let history;
+  if (chosen === lab && chosen.group[0].source === 'lab') {
+    const { trend } = require('./shot-analysis.cjs');
+    const t = trend(rows.filter(r => r.mode === chosen.mode));
+    history = t.before ? '同条件前后三轮中位数 ' + pct(t.before.rate) + ' → ' + pct(t.after.rate) +
+      '，用时 ' + t.before.seconds + ' → ' + t.after.seconds + ' 秒。' : '趋势样本 ' + t.n + '/6 轮，暂不判断变化。';
+  }
+  const evidence = [chosen.summary, history, '个人判断 · ' + chosen.confidence + '。' + chosen.basis,
     '下一步建议　' + chosen.goal, plan?.label,
     baseline?.pending && '原教练仍有进行中的计划，专项不计入该计划。',
     other && other.summary + '（单列，不合并）', '这些成绩无法确定失误原因或实战表现。'].filter(Boolean).join('\n');
   return { ...result, evidence, plan, confidence: chosen.confidence };
 }
 
-function createAdvisor() {
+function createAdvisor(history) {
   let rows = [], coach = [];
   return {
     assess(view, reset = false) { coach = projection(view); if (reset) rows = []; },
@@ -124,7 +139,7 @@ function createAdvisor() {
       rows = [row, ...rows].slice(0,60);
     },
     clear() { rows = []; },
-    query(text, category, include = true) { return advise(text, category, include ? rows : [], include ? coach : []); },
+    query(text, category, include = true) { return advise(text, category, include ? (history ? history() : rows) : [], include ? coach : []); },
   };
 }
 module.exports = { createAdvisor, observation, projection };

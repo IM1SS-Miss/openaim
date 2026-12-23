@@ -31,6 +31,24 @@ aside h2 { margin-top:0; font-size:19px }
 form { gap:6px }
 form input { flex:1; background:#0a1117 }
 form > * { padding:7px 9px; height:39px }
+#archive { width:min(1140px,96vw); max-width:none; height:92vh; max-height:none; background:#101b24; color:#eef5fa; border:1px solid #39505c; border-radius:12px; padding:20px 24px }
+#archive::backdrop { background:#071014da }
+#archive .strip { margin:0 0 12px }
+#archive button,#history button { font-size:13px; padding:6px 10px }
+#history button { margin-left:10px }
+#archive .archive-grid { display:grid; grid-template-columns:240px minmax(0,1fr); gap:24px; margin-top:15px }
+#records { display:grid; gap:6px; max-height:calc(92vh - 235px); overflow:auto; margin-bottom:10px }
+#records button { text-align:left; white-space:pre-line }
+#notice,#detail p { color:#b2c7d3; margin:9px 0; font-size:13px }
+#detail .review { display:flex; align-items:center; gap:18px; background:#132630; padding:12px; border-radius:8px }
+#detail canvas { width:180px; min-width:150px; margin:0; cursor:default }
+#detail table { width:100%; text-align:right; font-variant-numeric:tabular-nums; font-size:13px; border-collapse:collapse }
+#detail th { color:var(--mint); background:#162b35; position:sticky; top:0 }
+#detail tr { border-bottom:1px solid var(--line) }
+#detail td,#detail th { padding:5px 8px }
+#detail tbody tr:hover { background:#203842 }
+#detail .table { max-height:38vh; overflow:auto }
+#detail .miss { color:#ff9d8f }
 #personal { color:var(--mint); width:100%; margin-bottom:10px }
 #results .evidence { white-space:pre-line; font-size:13px; color:#cfe4ee }
 #examples { margin:12px 0 20px; gap:7px }

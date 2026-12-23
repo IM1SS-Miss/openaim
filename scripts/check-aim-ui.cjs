@@ -9,12 +9,12 @@ const root = path.resolve(__dirname, '../app');
 async function check() {
   const { app, BrowserWindow } = require('electron');
   const from = process.argv.includes('--built') ? path.join(root, 'dist-aim/resources/app') : root;
-  const profile = path.resolve(root, '../test-data/aim-ui-profile');
-  fs.mkdirSync(profile, { recursive: true });
+  const profile = fs.mkdtempSync(path.join(app.getPath('temp'), 'openvaim-lab-'));
   app.setPath('userData', profile);
   await app.whenReady();
   await require(path.join(from, 'aim-lab/window.cjs')).openLab(undefined, false);
   const [win] = BrowserWindow.getAllWindows();
+  if (process.argv.includes('--preview')) win.showInactive();
   const js = code => win.webContents.executeJavaScript(code);
   async function waitFor(code) {
     for (let i = 0; i < 80; i++) {
@@ -51,8 +51,31 @@ async function check() {
   await js("document.querySelector('#personal').click()");
   await waitFor("document.querySelector('#results button')?.innerText.includes('采用建议')");
   await js("document.querySelector('#results button').click()");
-  await js("for (let i=0;i<16;i++) document.querySelector('canvas').dispatchEvent(new PointerEvent('pointerdown'))");
+  await js(`(async()=>{
+    const {createRound}=await import('./round.mjs');
+    const targets=createRound('switch',false,false);
+    for (let i=0;i<16;i++) {
+      const t=targets.target();
+      await new Promise(resolve=>setTimeout(resolve,25+i*3));
+      canvas.dispatchEvent(new PointerEvent('pointerdown',{
+        clientX:box.left+(t.x+Math.cos(i)*i*2.2)*box.width/800,
+        clientY:box.top+(t.y+Math.sin(i)*i*2.2)*box.height/440
+      }));
+      targets.click(t, i+1);
+    }
+  })()`);
   assert.equal(await js("document.querySelector('#start').innerText"), '开始计划复测');
+  await waitFor("document.querySelectorAll('#history button').length===2");
+  await js("document.querySelector('#history button').click()");
+  await waitFor("document.querySelectorAll('#detail tbody tr').length===16");
+  assert.match(await js("document.querySelector('#totals').textContent"), /2 轮/);
+  if (process.argv.includes('--preview')) {
+    await delay(240);
+    const frame = await win.webContents.capturePage();
+    fs.writeFileSync(path.resolve(root, '../test-data/aim-archive.png'), frame.toPNG());
+  }
+  await js("document.querySelector('#back').click()");
+  await delay(100);
   await js("document.querySelector('#start').click()");
   assert.ok(await js("document.querySelector('aside').hidden"));
   await js("document.querySelector('#cancel').click()");

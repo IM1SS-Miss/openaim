@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "rights": "openVaim 原创练习与复盘提示。外部来源仅列出处和依据范围，未收录第三方素材。",
   "sources": {
     "guide": {
@@ -8,7 +8,8 @@
       "url": "https://playvalorant.com/en-us/news/announcements/beginners-guide/",
       "basis": "停稳射击、关注转角和遮断视线",
       "active": true,
-      "kind": "官方机制说明 · 通用参考"
+      "kind": "官方机制说明 · 通用参考",
+      "section": "MAPS / TIPS"
     },
     "net": {
       "author": "Riot Games",
@@ -16,7 +17,8 @@
       "url": "https://www.riotgames.com/en/news/peeking-valorants-netcode",
       "basis": "架点者看到对手后的反应窗口与网络条件",
       "active": true,
-      "kind": "官方机制说明 · 通用参考"
+      "kind": "官方机制说明 · 通用参考",
+      "section": "Game Fairness · The Networking Behind Peekers Advantage"
     },
     "angles": {
       "author": "Riot Games",
@@ -24,7 +26,8 @@
       "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-4-04/",
       "basis": "多条视线、清角和可控交火的设计案例，仅作历史示例",
       "active": true,
-      "kind": "官方历史补丁 · 不作当前数值依据"
+      "kind": "官方历史补丁 · 不作当前数值依据",
+      "section": "Icebox · B Site Rework / A Site"
     },
     "fire": {
       "author": "Riot Games",
@@ -32,7 +35,8 @@
       "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-0-50/",
       "basis": "步枪再次射击时的精度恢复机制，仅作历史说明",
       "active": true,
-      "kind": "官方历史补丁 · 不作当前数值依据"
+      "kind": "官方历史补丁 · 不作当前数值依据",
+      "section": "Weapon Updates · All Rifles / Tap Efficiency"
     },
     "aim": {
       "author": "Donovan 等",
@@ -40,7 +44,8 @@
       "url": "https://www.frontiersin.org/journals/human-neuroscience/articles/10.3389/fnhum.2022.979293/full",
       "basis": "落点误差、瞄准运动、速度与精度的权衡",
       "active": true,
-      "kind": "原始研究 · 任务设计参考"
+      "kind": "原始研究 · 任务设计参考",
+      "section": "Flicking Skill Assessment · shot time and shot error"
     },
     "tracking": {
       "author": "Lamers James & O’Connor",
@@ -48,7 +53,8 @@
       "url": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0288937",
       "basis": "移动目标跟随任务，本文练习采用自定义覆盖率",
       "active": true,
-      "kind": "原始研究 · 任务设计参考"
+      "kind": "原始研究 · 任务设计参考",
+      "section": "Methods · Circleshot"
     },
     "movement": {
       "author": "Riot Games",
@@ -56,7 +62,8 @@
       "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-3-0/",
       "basis": "移动与射击误差，历史机制示例。按键顺序是本项目练习规则。",
       "active": true,
-      "kind": "官方历史补丁 · 不作当前数值依据"
+      "kind": "官方历史补丁 · 不作当前数值依据",
+      "section": "Weapon Updates · Weapon Deadzones / walk accuracy"
     },
     "split": {
       "author": "Riot Games",
@@ -64,7 +71,8 @@
       "url": "https://playvalorant.com/en-us/news/game-updates/valorant-patch-notes-6-0/",
       "basis": "箱体、上下层和近角对清角的影响，仅作历史示例。",
       "active": true,
-      "kind": "官方历史补丁 · 不作当前数值依据"
+      "kind": "官方历史补丁 · 不作当前数值依据",
+      "section": "Split · A Main Box / A Rafters / B Rope Pocket"
     },
     "hit": {
       "author": "Kevin Lee · Riot Games",
@@ -72,7 +80,17 @@
       "url": "https://playvalorant.com/en-us/news/dev/the-state-of-hit-registration/",
       "basis": "开枪与命中特效的时序和视觉误读。",
       "active": true,
-      "kind": "官方机制说明 · 通用参考"
+      "kind": "官方机制说明 · 通用参考",
+      "section": "Case Study 1 / Case Study 2"
+    },
+    "combine": {
+      "author": "Riot Games",
+      "title": "VCT Challengers NA and Aim Lab announce The Aim Lab Combine",
+      "url": "https://playvalorant.com/en-us/news/esports/vct-challengers-na-and-aim-lab-announce-the-aim-lab-combine/",
+      "basis": "官方列出的训练任务含头线切换、小幅修正和掩体探身。练法由本项目另行设计。",
+      "active": true,
+      "kind": "官方训练任务 · 设计参考",
+      "section": "Headshots / Microflexing / Wallpeek"
     }
   },
   "cards": [
@@ -102,8 +120,9 @@
       "recommendedDrill": "switch",
       "verificationMetric": "首击命中数 / 靶数，同时记录用时。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "二维圆靶首击不等同实战首发爆头率。"
     },
     {
       "knowledgeId": "over",
@@ -126,11 +145,12 @@
       ],
       "possibleCauses": "减速可能偏晚，靶距变化也会影响落点。",
       "correction": "选一近一远两个靶，先减速再微调。观察落点是否越过远侧边缘。",
-      "recommendedDrill": "switch",
+      "recommendedDrill": null,
       "verificationMetric": "同方向首击越界次数 / 可见首击数。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "必须知道每次移动的起点和方向，偏右不等于过甩。"
     },
     {
       "knowledgeId": "under",
@@ -152,11 +172,12 @@
       ],
       "possibleCauses": "可能提前点下，也可能移动距离不够。",
       "correction": "先看目标中心，把移动做完再点。分别记录短距离和长距离落点。",
-      "recommendedDrill": "switch",
+      "recommendedDrill": null,
       "verificationMetric": "同靶距近侧脱靶次数 / 首击数。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "起点未知或途中变向时不判短甩。"
     },
     {
       "knowledgeId": "micro",
@@ -181,9 +202,10 @@
       "correction": "降低节奏，靠近目标后做一次小修正，再点圆心。把小靶和大靶分组。",
       "recommendedDrill": "precision",
       "verificationMetric": "同尺寸下比较首击命中率和总时间。",
-      "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "source": "combine",
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "小靶成绩不用于诊断手部问题。"
     },
     {
       "knowledgeId": "swap",
@@ -204,15 +226,17 @@
         "第二个目标",
         "第二个人",
         "多目标",
-        "转移"
+        "转移",
+        "连续切换目标"
       ],
       "possibleCauses": "视线可能还在旧目标，也可能新目标距离更远。",
       "correction": "看清新靶再移鼠标，避免在两个目标之间提前点。先对比相近间距。",
       "recommendedDrill": "switch",
       "verificationMetric": "换靶后的首击命中数 / 切换次数，另看耗时。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "切换指标排除第一靶，整轮分数含第一靶。"
     },
     {
       "knowledgeId": "tempo",
@@ -240,8 +264,9 @@
       "recommendedDrill": "switch",
       "verificationMetric": "相同靶数下比较命中数与用时。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "比较时保留命中和耗时两项。"
     },
     {
       "knowledgeId": "track",
@@ -267,8 +292,9 @@
       "recommendedDrill": "track",
       "verificationMetric": "准星在靶内的有效帧 / 全部有效帧。",
       "source": "tracking",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "跟随任务采用项目自定义的帧覆盖率，不能推断实战命中率。"
     },
     {
       "knowledgeId": "reverse",
@@ -292,8 +318,9 @@
       "recommendedDrill": "track",
       "verificationMetric": "分别观察折返段与直线段的脱靶情况。",
       "source": "tracking",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "自动统计只覆盖全程，分段观察需回放。"
     },
     {
       "knowledgeId": "head",
@@ -319,9 +346,10 @@
       "correction": "在游戏靶场先找站立靶头部高度，再水平转向另一靶。遇坡道重新找参照。",
       "recommendedDrill": null,
       "verificationMetric": "手动统计初见时需要上抬的次数 / 同高度机会数。",
-      "source": "guide",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "source": "combine",
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "同高度站姿才有共同参照，蹲姿和斜坡单列。"
     },
     {
       "knowledgeId": "stop",
@@ -341,15 +369,17 @@
         "边走边打",
         "边跑边打",
         "停不住",
-        "ad停"
+        "ad停",
+        "停步后首枪"
       ],
       "possibleCauses": "可能仍在移动，也可能准星有偏差。",
       "correction": "先在游戏靶场静止单点，再做横移、松键、停稳、单点。练习页只检查按键顺序。",
       "recommendedDrill": "stop",
-      "verificationMetric": "观察按键未松时的点击数。实际精度恢复需在游戏内另核。",
+      "verificationMetric": "未松键次数和漏按次数，各除以 16。",
       "source": "guide",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "松键仅代表输入，不能推算当前武器恢复时间。"
     },
     {
       "knowledgeId": "burst",
@@ -376,8 +406,9 @@
       "recommendedDrill": null,
       "verificationMetric": "同距离每组落在指定区域内的弹数 / 总弹数。",
       "source": "fire",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "历史机制只支持做对照，间隔需在当前游戏实测。"
     },
     {
       "knowledgeId": "cover",
@@ -404,9 +435,10 @@
       "correction": "在录像暂停处找最近能遮断当前视线的位置，沿退路检查有没有第二条视线。",
       "recommendedDrill": null,
       "verificationMetric": "可退回合中成功切断原视线的次数。遮挡不保证防穿透。",
-      "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "source": "combine",
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "遮挡视线不保证挡住伤害。"
     },
     {
       "knowledgeId": "slice",
@@ -433,8 +465,9 @@
       "recommendedDrill": null,
       "verificationMetric": "能分段时逐次只新增一个威胁方向的次数 / 机会数。",
       "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "无法拆分的角度排除，不能用输赢倒推清角质量。"
     },
     {
       "knowledgeId": "cross",
@@ -462,8 +495,9 @@
       "recommendedDrill": null,
       "verificationMetric": "可拆分机会中同时敞开两条线的次数。",
       "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "未知敌人位置只能标记潜在视线。"
     },
     {
       "knowledgeId": "hold",
@@ -492,8 +526,9 @@
       "recommendedDrill": null,
       "verificationMetric": "每组点击时目标已越过准星的次数 / 可见机会数。",
       "source": "net",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "架枪距离随入口、移动方式和网络变化，没有统一像素值。"
     },
     {
       "knowledgeId": "wide",
@@ -519,8 +554,9 @@
       "recommendedDrill": null,
       "verificationMetric": "有选择时额外打开视线的次数 / 可判断机会数。",
       "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "被迫出掩体或主动配合的回合单列。"
     },
     {
       "knowledgeId": "repeat",
@@ -545,9 +581,10 @@
       "correction": "比较两次露头前的信息、队友掩护和退路。没有新信息时，先考虑换位置或等支援。",
       "recommendedDrill": null,
       "verificationMetric": "记录原角重复探头的次数和当时理由，排除被迫交战。",
-      "source": "guide",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "source": "net",
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "仅作情境自评，不能从一次重复露头推断固定习惯。"
     },
     {
       "knowledgeId": "peek",
@@ -575,8 +612,9 @@
       "recommendedDrill": null,
       "verificationMetric": "统计本人初见至点击的录像帧数，缺帧时留空。",
       "source": "net",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "本人视角看不到对手的实际反应窗口。"
     },
     {
       "knowledgeId": "horizontal",
@@ -595,11 +633,12 @@
       ],
       "possibleCauses": "一侧转向可能更不稳定，起始位置也会影响距离。",
       "correction": "从同一中心分别向两侧等距离点击，交换先后顺序，分开记左右结果。",
-      "recommendedDrill": "switch",
+      "recommendedDrill": null,
       "verificationMetric": "左右等距首击各自的命中数和枪数。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "需另设等距靶，内置固定点序并非等距。"
     },
     {
       "knowledgeId": "vertical",
@@ -621,8 +660,9 @@
       "recommendedDrill": null,
       "verificationMetric": "向上和向下各自的脱靶次数 / 首击数。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "固定中心起点，排除横向移动。"
     },
     {
       "knowledgeId": "diagonal",
@@ -644,8 +684,9 @@
       "recommendedDrill": "switch",
       "verificationMetric": "斜向首击命中数及同组耗时。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "需按起点和目标方向分组，不能用落点方向替代移动方向。"
     },
     {
       "knowledgeId": "distance",
@@ -665,11 +706,12 @@
       ],
       "possibleCauses": "远距离转向可能提前停下或冲过目标。",
       "correction": "按间距分组，远靶先确认落点再点。避免把近靶与远靶成绩混合。",
-      "recommendedDrill": "switch",
+      "recommendedDrill": null,
       "verificationMetric": "同一间距的命中数和耗时。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "只在相同靶面比较，先手工划分间距。"
     },
     {
       "knowledgeId": "precisionSize",
@@ -692,8 +734,9 @@
       "recommendedDrill": "precision",
       "verificationMetric": "同难度同变体的首击命中数 / 16。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "简易和标准不能合并计算变化。"
     },
     {
       "knowledgeId": "time",
@@ -712,11 +755,12 @@
       ],
       "possibleCauses": "整轮包含观察、鼠标移动和移入画布时间。",
       "correction": "先固定起点和点击次数。若要评估首见反应，另记录目标出现和首次输入。",
-      "recommendedDrill": "switch",
+      "recommendedDrill": null,
       "verificationMetric": "同靶数总耗时，缺少出现时刻不算反应时间。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "总耗时含鼠标移入及动作时间。"
     },
     {
       "knowledgeId": "bias",
@@ -726,7 +770,7 @@
       "gameVersion": "general",
       "mapId": null,
       "agentId": null,
-      "condition": "有可以查看落点的录像或靶纸",
+      "condition": "有点击相对靶心落点的记录",
       "symptoms": [
         "落点分布",
         "散点",
@@ -737,11 +781,12 @@
       ],
       "possibleCauses": "单次偏差可能随机，多个方向合并也会隐藏偏向。",
       "correction": "分别记录每次首击相对靶心的位置，再按起点方向分组。",
-      "recommendedDrill": null,
+      "recommendedDrill": "switch",
       "verificationMetric": "各方向落在同一侧的脱靶数 / 可判断脱靶数。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "统计相对靶心的方向，不推断手腕姿势。"
     },
     {
       "knowledgeId": "consistency",
@@ -764,8 +809,9 @@
       "recommendedDrill": "switch",
       "verificationMetric": "三轮各自命中率、范围和时间。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "三轮为试行观察窗口，不能代表长期水平。"
     },
     {
       "knowledgeId": "speedcost",
@@ -785,10 +831,11 @@
       "possibleCauses": "可能在末端修正前点下，或间距增加。",
       "correction": "恢复前一轮节奏，比较同一套点序。下一次只改变点击节奏。",
       "recommendedDrill": "switch",
-      "verificationMetric": "相同题面每省一段时间多出的脱靶数。",
+      "verificationMetric": "分别对比两轮的时间和脱靶次数。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "同时发生的变化无法证明因果。"
     },
     {
       "knowledgeId": "slowcost",
@@ -810,8 +857,9 @@
       "recommendedDrill": "precision",
       "verificationMetric": "同一难度是否能在原耗时内维持命中。",
       "source": "aim",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "延长瞄准时间可能提高命中，需保留两项。"
     },
     {
       "knowledgeId": "lead",
@@ -834,8 +882,9 @@
       "recommendedDrill": "track",
       "verificationMetric": "前侧和后侧脱离各自的画面次数。",
       "source": "tracking",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "跟枪帧覆盖不能反映前后方向，需录像。"
     },
     {
       "knowledgeId": "reacquire",
@@ -857,8 +906,9 @@
       "recommendedDrill": "track",
       "verificationMetric": "录像中每次脱离到重新进入的帧数。",
       "source": "tracking",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "失去画面的片段不计。"
     },
     {
       "knowledgeId": "coverage",
@@ -879,8 +929,9 @@
       "recommendedDrill": "track",
       "verificationMetric": "在靶帧 / 计分帧，零帧不计。",
       "source": "tracking",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "相邻帧有关联，不作独立试验。"
     },
     {
       "knowledgeId": "trackSpeed",
@@ -902,8 +953,9 @@
       "recommendedDrill": "track",
       "verificationMetric": "标准模式复测的在靶帧 / 计分帧。",
       "source": "tracking",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "简易模式同时改变速度和尺寸，不能单独归因。"
     },
     {
       "knowledgeId": "release",
@@ -927,8 +979,9 @@
       "recommendedDrill": "stop",
       "verificationMetric": "未松键点击次数 / 16。",
       "source": "movement",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "移动误差与输入先后需分开验证。"
     },
     {
       "knowledgeId": "skipmove",
@@ -951,8 +1004,9 @@
       "recommendedDrill": "stop",
       "verificationMetric": "未移动点击次数 / 16。",
       "source": "movement",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "本练习要求每靶有新输入，实战无需每枪移动。"
     },
     {
       "knowledgeId": "walk",
@@ -974,8 +1028,9 @@
       "recommendedDrill": null,
       "verificationMetric": "每组进入标记范围的弹数 / 总弹数。",
       "source": "movement",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "历史数值不作为当前慢走弹道。"
     },
     {
       "knowledgeId": "counter",
@@ -998,8 +1053,9 @@
       "recommendedDrill": "stop",
       "verificationMetric": "本页仅计按键顺序，游戏内另查开火时移动误差。",
       "source": "movement",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "不主张反向键必然更快。"
     },
     {
       "knowledgeId": "tracer",
@@ -1021,8 +1077,9 @@
       "recommendedDrill": null,
       "verificationMetric": "可核对开枪时画面的次数 / 待查次数。",
       "source": "hit",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "视觉效果可能晚于输入，不强制固定偏移帧数。"
     },
     {
       "knowledgeId": "hitreg",
@@ -1045,8 +1102,9 @@
       "recommendedDrill": null,
       "verificationMetric": "能核对的射击次数，无法判定单列。",
       "source": "hit",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "单段录像不足以证实服务器判定错误。"
     },
     {
       "knowledgeId": "crouch",
@@ -1068,8 +1126,9 @@
       "recommendedDrill": null,
       "verificationMetric": "姿态明确时首击落点相对头部的高度。",
       "source": "hit",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "特效位置受姿态变化影响，不能反推击中部位。"
     },
     {
       "knowledgeId": "reset",
@@ -1091,8 +1150,9 @@
       "recommendedDrill": null,
       "verificationMetric": "第二个靶的首发命中数 / 换靶次数。",
       "source": "fire",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "先固定武器和距离，不给通用恢复毫秒数。"
     },
     {
       "knowledgeId": "upper",
@@ -1116,8 +1176,9 @@
       "recommendedDrill": null,
       "verificationMetric": "可分开时同时暴露上下层的机会数。",
       "source": "split",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "历史地形用于举例，当前地图需实测。"
     },
     {
       "knowledgeId": "pocket",
@@ -1140,8 +1201,9 @@
       "recommendedDrill": null,
       "verificationMetric": "可见近角中漏查的次数。",
       "source": "split",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "具体近角随地图改动，先确认可见性。"
     },
     {
       "knowledgeId": "box",
@@ -1164,8 +1226,9 @@
       "recommendedDrill": null,
       "verificationMetric": "每个站点仍开放的视线数量。",
       "source": "split",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "箱体可能被穿透，视线只表示可见范围。"
     },
     {
       "knowledgeId": "entry",
@@ -1187,8 +1250,9 @@
       "recommendedDrill": null,
       "verificationMetric": "可选择停点时新增两个方向的次数。",
       "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "不同入口分组，未核实的枪线按未知处理。"
     },
     {
       "knowledgeId": "anglechange",
@@ -1210,8 +1274,9 @@
       "recommendedDrill": null,
       "verificationMetric": "换位后仍可遮断主视线的机会数。",
       "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "不主张固定轮换频率。"
     },
     {
       "knowledgeId": "support",
@@ -1232,9 +1297,10 @@
       "correction": "暂停在首次接敌前，标注队友能否看到相同交火区。无法确认队友视野时记录未知。",
       "recommendedDrill": null,
       "verificationMetric": "同一目标可见的机会数 / 可判断机会数。",
-      "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "source": "guide",
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "同一视线不代表队友一定能完成补枪。"
     },
     {
       "knowledgeId": "pause",
@@ -1256,8 +1322,9 @@
       "recommendedDrill": null,
       "verificationMetric": "可控停点中保留一侧遮挡的次数。",
       "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "没有安全停点时不计失误。"
     },
     {
       "knowledgeId": "jiggle",
@@ -1280,8 +1347,9 @@
       "recommendedDrill": null,
       "verificationMetric": "探查后能安全回到遮挡的次数。",
       "source": "net",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "不能用本方画面判断敌方是否看到。"
     },
     {
       "knowledgeId": "latency",
@@ -1303,8 +1371,9 @@
       "recommendedDrill": null,
       "verificationMetric": "同入口同条件可用片段数与本人点击帧差。",
       "source": "net",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "无法从单场表现证明延迟影响。"
     },
     {
       "knowledgeId": "exit",
@@ -1326,9 +1395,10 @@
       "correction": "在最后一次开火时暂停，检查回撤方向是否仍安全。将无法回撤和主动继续对枪分开记录。",
       "recommendedDrill": null,
       "verificationMetric": "有明确退路时回到遮挡的次数 / 机会数。",
-      "source": "angles",
-      "reviewStatus": "reference",
-      "evidence": "general"
+      "source": "combine",
+      "reviewStatus": "source_checked",
+      "evidence": "general",
+      "boundary": "被迫交战和退路失效时单列。"
     }
   ]
 }

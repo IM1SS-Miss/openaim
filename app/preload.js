@@ -47,6 +47,7 @@ try {
 
 const dialogLocale = () => document.documentElement.lang === "ru" ? "ru" : "en";
 contextBridge.exposeInMainWorld("__aimDesktop", {
+  archiveRound: data => ipcRenderer.invoke('aim:coach:lab', 'archive', data),
   openAimLab: text => ipcRenderer.invoke("aim:coach:lab", 'open', text),
   aimAdvice: (text, include) => ipcRenderer.invoke("aim:coach:lab", 'query', text, include),
   coachAssessment: (raw, action) => ipcRenderer.invoke("aim:coach:assessment", raw, action),

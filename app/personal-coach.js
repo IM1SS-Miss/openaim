@@ -75,7 +75,7 @@
     const status = node('div', '', 'warning');
     status.setAttribute('role', 'status');
     box.append(node('summary', activePage === 'data' ? L('备份与恢复', "Backup and restore") : L('本机数据 · 导出、恢复与删除', "Local data · Export, restore or delete")),
-      node('p', L('评估、回合设置、首枪汇总、诊断、计划和对局自评仅保存在本机，保留至删除或覆盖。导出为明文 JSON。逐枪明细仅在结算时可见。', "Assessments, settings, first-shot summaries, plans and notes stay on this PC until replaced or deleted. Export saves plain JSON. Shot details are available only on the results screen.")),
+      node('p', L('评估、回合设置、首枪汇总、诊断、计划和对局自评保存在本机，保留至删除或覆盖。导出为明文 JSON。专项成绩和手动保存的逐枪明细请在「枪法专项 → 训练档案」单独管理。', "Assessments, settings, first-shot summaries, plans and notes stay on this PC until replaced or deleted. Export saves plain JSON. Manage aim drills and manually archived shots separately in Aim drills.")),
       node('p', L('删除不影响工坊历史、回放、已导出文件或整机备份。恢复旧备份可能带回这些教练记录。', "Deletion leaves workshop history, replays and exported files intact. Restoring a previous backup can bring these records back.")),
       controls, status);
     const fail = err => { status.textContent = err.message.split('Error: ').at(-1); };
