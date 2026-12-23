@@ -1,0 +1,190 @@
+[
+  {
+    "source": "Rifles__AK__ArtDeco",
+    "ok": true,
+    "id": "rifles-ak-artdeco",
+    "verts": 9917,
+    "tris": 12294
+  },
+  {
+    "source": "Rifles__AK__Ashen",
+    "ok": true,
+    "id": "rifles-ak-ashen",
+    "verts": 7720,
+    "tris": 9311
+  },
+  {
+    "source": "Rifles__AK__Cyberpunk2",
+    "ok": true,
+    "id": "rifles-ak-cyberpunk2",
+    "verts": 8400,
+    "tris": 9605
+  },
+  {
+    "source": "Rifles__AK__Dragon",
+    "ok": true,
+    "id": "rifles-ak-dragon",
+    "verts": 10961,
+    "tris": 15356
+  },
+  {
+    "source": "Rifles__AK__Exo",
+    "ok": true,
+    "id": "rifles-ak-exo",
+    "verts": 9008,
+    "tris": 11299
+  },
+  {
+    "source": "Rifles__AK__Fallen",
+    "ok": true,
+    "id": "rifles-ak-fallen",
+    "verts": 7099,
+    "tris": 9692
+  },
+  {
+    "source": "Rifles__AK__HypeBeast",
+    "ok": true,
+    "id": "rifles-ak-hypebeast",
+    "verts": 6992,
+    "tris": 8042
+  },
+  {
+    "source": "Rifles__AK__Luxury",
+    "ok": true,
+    "id": "rifles-ak-luxury",
+    "verts": 8732,
+    "tris": 11836
+  },
+  {
+    "source": "Rifles__AK__S0",
+    "ok": true,
+    "id": "rifles-ak-s0",
+    "verts": 6326,
+    "tris": 7817
+  },
+  {
+    "source": "Rifles__AK__SOL",
+    "ok": true,
+    "id": "rifles-ak-sol",
+    "verts": 5280,
+    "tris": 6125
+  },
+  {
+    "source": "Rifles__AK__Soulstealer",
+    "ok": true,
+    "id": "rifles-ak-soulstealer",
+    "verts": 5223,
+    "tris": 6903
+  },
+  {
+    "source": "Rifles__AK__Speedboat",
+    "ok": true,
+    "id": "rifles-ak-speedboat",
+    "verts": 6788,
+    "tris": 6188
+  },
+  {
+    "source": "Rifles__AK__Wasteland",
+    "ok": true,
+    "id": "rifles-ak-wasteland",
+    "verts": 11056,
+    "tris": 12667
+  },
+  {
+    "source": "Shotguns__AutoShotgun__Cyberpunk",
+    "ok": true,
+    "id": "shotguns-autoshotgun-cyberpunk",
+    "verts": 6481,
+    "tris": 7806
+  },
+  {
+    "source": "Shotguns__AutoShotgun__Dragon",
+    "ok": true,
+    "id": "shotguns-autoshotgun-dragon",
+    "verts": 10292,
+    "tris": 14369
+  },
+  {
+    "source": "Shotguns__AutoShotgun__Luxury",
+    "ok": true,
+    "id": "shotguns-autoshotgun-luxury",
+    "verts": 10044,
+    "tris": 12474
+  },
+  {
+    "source": "Shotguns__AutoShotgun__S0",
+    "ok": true,
+    "id": "shotguns-autoshotgun-s0",
+    "verts": 5844,
+    "tris": 6483
+  },
+  {
+    "source": "SniperRifles__Boltsniper__Cyberpunk2",
+    "ok": true,
+    "id": "sniperrifles-boltsniper-cyberpunk2",
+    "verts": 8542,
+    "tris": 9335
+  },
+  {
+    "source": "SniperRifles__Boltsniper__Dragon",
+    "ok": true,
+    "id": "sniperrifles-boltsniper-dragon",
+    "verts": 28668,
+    "tris": 15018
+  },
+  {
+    "source": "SniperRifles__Boltsniper__Fallen",
+    "ok": true,
+    "id": "sniperrifles-boltsniper-fallen",
+    "verts": 5275,
+    "tris": 7746
+  },
+  {
+    "source": "SniperRifles__Boltsniper__Luxury",
+    "ok": true,
+    "id": "sniperrifles-boltsniper-luxury",
+    "verts": 16293,
+    "tris": 9647
+  },
+  {
+    "source": "SniperRifles__Boltsniper__MagicSpline",
+    "ok": true,
+    "id": "sniperrifles-boltsniper-magicspline",
+    "verts": 7637,
+    "tris": 8838
+  },
+  {
+    "source": "SniperRifles__Boltsniper__Oblivion",
+    "ok": true,
+    "id": "sniperrifles-boltsniper-oblivion",
+    "verts": 17494,
+    "tris": 10419
+  },
+  {
+    "source": "SniperRifles__Boltsniper__Raygun",
+    "ok": false,
+    "reason": "missing NM/MRS/AEM"
+  },
+  {
+    "source": "SniperRifles__Boltsniper__S0",
+    "ok": true,
+    "id": "sniperrifles-boltsniper-s0",
+    "verts": 3907,
+    "tris": 5082
+  },
+  {
+    "source": "SniperRifles__Boltsniper__SOL",
+    "ok": false,
+    "reason": "missing NM/MRS/AEM"
+  },
+  {
+    "source": "SniperRifles__Boltsniper__SoulStealer",
+    "ok": false,
+    "reason": "missing NM/MRS/AEM"
+  },
+  {
+    "source": "SniperRifles__Boltsniper__Speedboat",
+    "ok": false,
+    "reason": "missing NM/MRS/AEM"
+  }
+]

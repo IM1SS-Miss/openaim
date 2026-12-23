@@ -1,7 +1,7 @@
 {
   "format": 1,
   "source": "F:\\无畏契约逆向\\exports\\skins_full",
-  "generatedAt": "2026-12-23T05:07:01.567Z",
+  "generatedAt": "2026-12-23T05:25:29.979Z",
   "items": [
     {
       "id": "attachments-reddot-artdeco",
@@ -768,8 +768,8 @@
       "json": 1,
       "wav": 0,
       "bytes": 17444603,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-ashen",
@@ -784,8 +784,8 @@
       "json": 2,
       "wav": 0,
       "bytes": 20253540,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-cyberpunk2",
@@ -800,8 +800,8 @@
       "json": 5,
       "wav": 0,
       "bytes": 27698576,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-dragon",
@@ -832,8 +832,8 @@
       "json": 2,
       "wav": 0,
       "bytes": 23666328,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-fallen",
@@ -848,8 +848,8 @@
       "json": 2,
       "wav": 0,
       "bytes": 20141910,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-hypebeast",
@@ -864,8 +864,8 @@
       "json": 4,
       "wav": 0,
       "bytes": 23900010,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-luxury",
@@ -880,8 +880,8 @@
       "json": 2,
       "wav": 0,
       "bytes": 16693657,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-s0",
@@ -896,8 +896,8 @@
       "json": 1,
       "wav": 0,
       "bytes": 16365942,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-sol",
@@ -912,8 +912,8 @@
       "json": 2,
       "wav": 0,
       "bytes": 27323664,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-soulstealer",
@@ -928,8 +928,8 @@
       "json": 1,
       "wav": 0,
       "bytes": 23975741,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-speedboat",
@@ -944,8 +944,8 @@
       "json": 3,
       "wav": 0,
       "bytes": 15172763,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-ak-wasteland",
@@ -960,8 +960,8 @@
       "json": 1,
       "wav": 0,
       "bytes": 21157977,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "rifles-battlerifle-s0",
@@ -1200,8 +1200,8 @@
       "json": 4,
       "wav": 0,
       "bytes": 26262490,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "shotguns-autoshotgun-dragon",
@@ -1232,8 +1232,8 @@
       "json": 1,
       "wav": 0,
       "bytes": 17392542,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "shotguns-autoshotgun-s0",
@@ -1248,8 +1248,8 @@
       "json": 2,
       "wav": 0,
       "bytes": 20866903,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "shotguns-pumpshotgun-hypebeast2",
@@ -1872,8 +1872,8 @@
       "json": 7,
       "wav": 0,
       "bytes": 46349194,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "sniperrifles-boltsniper-dragon",
@@ -1904,8 +1904,8 @@
       "json": 3,
       "wav": 0,
       "bytes": 25234042,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "sniperrifles-boltsniper-luxury",
@@ -1920,8 +1920,8 @@
       "json": 3,
       "wav": 0,
       "bytes": 25196995,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "sniperrifles-boltsniper-magicspline",
@@ -1936,8 +1936,8 @@
       "json": 4,
       "wav": 0,
       "bytes": 22619827,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "sniperrifles-boltsniper-oblivion",
@@ -1952,8 +1952,8 @@
       "json": 6,
       "wav": 0,
       "bytes": 35981836,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "sniperrifles-boltsniper-raygun",
@@ -1984,8 +1984,8 @@
       "json": 3,
       "wav": 0,
       "bytes": 18716710,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "sniperrifles-boltsniper-sol",
