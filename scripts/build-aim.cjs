@@ -13,7 +13,7 @@ fs.cpSync(runtime, out, { recursive: true, filter: file => path.basename(file) !
 fs.renameSync(path.join(out, 'electron.exe'), path.join(out, 'openVaim-Aim.exe'));
 fs.mkdirSync(path.join(target, 'aim-lab'), { recursive: true });
 for (const name of ['main.cjs', 'window.cjs', 'preload.cjs', 'index.html', 'style.css', 'ui.mjs', 'round.mjs', 'knowledge.json', 'advice.cjs',
-  'shot-analysis.cjs', 'profile-store.cjs', 'archive.mjs', 'review-manifest.json']) {
+  'shot-analysis.cjs', 'profile-store.cjs', 'archive.mjs', 'review-manifest.json', 'pov-analysis.cjs', 'pov-manifest.json']) {
   fs.copyFileSync(path.join(app, 'aim-lab', name), path.join(target, 'aim-lab', name));
 }
 const pkg = require('../app/aim-lab/package.json');

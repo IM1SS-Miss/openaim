@@ -62,6 +62,8 @@ T-019 音效和 T-020 技能为 P1。补充包的 41 项素材状态与本表的
 
 ### T-030 官方视频复盘教材
 
+POV 数据模型、标注验证、职业 POV/教练课程来源清单和本地抽帧命令已加入。`node scripts/test-cn-pov.cjs` 通过。来源类型分为 `local_pov`、`replay_pov`、`pro_pov`、`coach_vod`，只允许写入画面可见事件。
+
 [视频核验表](docs/aim-video-knowledge.zh-CN.md)列出 12 段官方演示、24 张抽帧卡及回看时间范围。2026 年 12 月 23 日执行 `npm --prefix app test` 共 246 项通过，`npm --prefix app run test:aim` 共 14 项通过，86 道自编题前三命中，10 道无解题未引用。`node scripts/check-coach-ui.cjs --analysis` 及 `node scripts/check-aim-ui.cjs --built` 通过。浏览器回看使用模拟打开检查链接，具体播放定位依赖用户浏览器。尚待专业教练复核。
 
 在 `app/aim-lab/knowledge.json` 保存原片链接、时间范围、画面观察与专项练法，`app/cn-knowledge.cjs` 校验版本和时间。

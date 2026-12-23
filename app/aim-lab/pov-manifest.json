@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "status": "schema_ready",
+  "professionalApproval": false,
+  "sources": [
+    {
+      "id": "riot-replay-faq",
+      "kind": "replay_pov",
+      "title": "VALORANT Replays: Everything You Need to Know",
+      "url": "https://playvalorant.com/en-us/news/dev/replays-everything-you-need-to-know/",
+      "scope": "官方回放能力和限制，支持第一人称视角、自由视角、慢放和时间跳转。",
+      "usableData": ["crosshairHeight","crosshairOffset","movementState","shot","peek","scope","reposition","utilityCast","visibleEnemy","visibleTeammate","minimapCheck","roundState"],
+      "hiddenData": ["serverHitRegistration","exactMousePath","voiceIntent","teamComms","trueReactionTime","weaponRecoveryMs","inputTick"],
+      "reviewStatus": "source_checked"
+    },
+    {
+      "id": "pro-player-pov-example",
+      "kind": "pro_pov",
+      "title": "Gen.G t3xture POV 38-14 K/D Raze on Split",
+      "url": "https://www.youtube.com/watch?v=j-LAo3GLB9A",
+      "scope": "公开职业选手 POV 示例，只作为视频来源模板，未声称为 VCT 官方完整回放。",
+      "usableData": ["crosshairHeight","movementState","shot","peek","scope","reposition","utilityCast","roundState"],
+      "hiddenData": ["serverHitRegistration","exactMousePath","voiceIntent","teamComms","trueReactionTime"],
+      "reviewStatus": "metadata_only"
+    },
+    {
+      "id": "coach-vod-example",
+      "kind": "coach_vod",
+      "title": "VALORANT Coach Teaches Movement and Decision Making",
+      "url": "https://www.youtube.com/watch?v=xGuz3AU6nbE",
+      "scope": "教练讲解视频示例，章节可用于定位话题，需取得字幕或授权文件后才可逐句入库。",
+      "usableData": ["crosshairHeight","movementState","peek","reposition","roundState"],
+      "hiddenData": ["trueReactionTime","teamComms","serverHitRegistration"],
+      "reviewStatus": "metadata_only"
+    }
+  ]
+}
