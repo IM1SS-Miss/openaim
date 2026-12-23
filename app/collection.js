@@ -162,6 +162,7 @@
   const stock = new Map(WEAPONS.map(w=>[w.id,w.skins.slice()]));
   const store = window.__aimDesktop?.skins;
   let offers = [], managed = [], checking = false, transfer = null, warning = "", retry = false;
+  let reverseCatalog = null, reverseOpen = false;
   let observer;
   const photos = new Map();
   const familyId = s => s.family?.startsWith("custom:") ? s.family.slice(7) : s.id;
@@ -179,6 +180,34 @@
     }
   }
   setInstalled(window.__aimFolderSkins || []);
+
+  async function loadReverseCatalog() {
+    if (reverseCatalog) return reverseCatalog;
+    try {
+      const response = await fetch("/local/reverse-skin-catalog.json", { cache: "no-store" });
+      if (!response.ok) throw Error("reverse catalog unavailable");
+      const payload = await response.json();
+      if (!payload || payload.format !== 1 || !Array.isArray(payload.items)) throw Error("reverse catalog invalid");
+      reverseCatalog = payload.items.filter(item => item && typeof item.id === "string");
+    } catch { reverseCatalog = []; }
+    return reverseCatalog;
+  }
+  function reverseSummary() {
+    if (!reverseCatalog) return { total: 0, weapons: 0, models: 0, textures: 0 };
+    const usable = reverseCatalog.filter(item => item.weapon !== "attachment");
+    return { total: usable.length, weapons: new Set(usable.map(item => item.weapon)).size,
+      models: usable.reduce((n, item) => n + item.glb, 0), textures: usable.reduce((n, item) => n + item.png, 0) };
+  }
+  function reversePanel() {
+    const items = reverseCatalog || [];
+    const usable = items.filter(item => item.weapon !== "attachment");
+    const groups = new Map();
+    for (const item of usable) { if (!groups.has(item.weapon)) groups.set(item.weapon, []); groups.get(item.weapon).push(item); }
+    const labels = { vandal: "Vandal", bulldog: "Bulldog", outlaw: "Outlaw", spectre: "Spectre", stinger: "Stinger", bucky: "Bucky", judge: "Judge", classic: "Classic", sheriff: "Sheriff", shorty: "Shorty", ghost: "Ghost", frenzy: "Frenzy", odin: "Odin", ares: "Ares", operator: "Operator", guardian: "Guardian", marshal: "Marshal" };
+    const rows = [...groups.entries()].sort((a,b) => (labels[a[0]] || a[0]).localeCompare(labels[b[0]])).map(([weapon, entries]) =>
+      "<div class=\"es-reverse-row\"><b>" + (labels[weapon] || weapon) + "</b><span>" + entries.length + " 个逆向皮肤资源</span><small>" + entries.reduce((n,x)=>n+x.glb,0) + " 个模型 · " + entries.reduce((n,x)=>n+x.png,0) + " 张贴图</small></div>").join("");
+    return "<section class=\"es-reverse-panel\" aria-label=\"逆向资产库\"><div class=\"es-reverse-head\"><div><b>逆向资产库</b><small>来自本机 UE 导出目录</small></div><button type=\"button\" data-library=\"reverse\">收起</button></div><p>已发现 " + usable.length + " 个枪械皮肤目录，覆盖 " + groups.size + " 种武器。资源包含 " + usable.reduce((n,x)=>n+x.glb,0) + " 个 GLB 模型和 " + usable.reduce((n,x)=>n+x.png,0) + " 张 PNG 贴图。</p><p class=\"es-reverse-note\">这些导出物还不是 openVaim 原生 .pack，暂不能直接装备。当前用于核对缺失清单和后续转换，避免把未转换资源伪装成可用皮肤。</p><div class=\"es-reverse-list\">" + rows + "</div></section>";
+  }
 
   async function browse(refresh=false,keepPreview=false) {
     if (!store || checking || transfer || (pauseDialog && !keepPreview)) return;
@@ -507,6 +536,7 @@
       ${pauseDialog ? '<button type="button" class="es-round-back">Back to pause <kbd>Esc</kbd></button>' : ""}<div class="es-col-head"><span class="es-col-kicker">Collection</span><h1>${w.label}</h1>
         <p>${w.skins.length} skin${w.skins.length === 1 ? "" : "s"} · ${pauseDialog ? "Equip now without restarting your round" : "applied the next time you start a round"}</p></div>
       ${libraryStatus()}
+      ${reverseCatalog?.length ? "<button type=\"button\" class=\"es-reverse-toggle\" data-library=\"reverse\">" + (reverseOpen ? "隐藏" : "查看") + "逆向资产库（" + reverseSummary().total + " 个枪械资源）</button>" + (reverseOpen ? reversePanel() : "") : ""}
       <div class="es-col-stage"><img class="es-col-hero"${cur.offer || folderImages.has(w.id + "--" + cur.id) ? ' style="width:76%;height:69%;object-fit:contain"' : ""} alt="" ${imageAttrs(w,cur)} decoding="async"></div>
       <div class="es-col-info">
         <b>${cur.name}</b>
@@ -568,6 +598,7 @@
     const action = t.dataset.library;
     if (action === "cancel" && transfer) return store.cancel(transfer.id);
     if (action === "retry") return browse(true);
+    if (action === "reverse") { reverseOpen = !reverseOpen; render(); return; }
     if (action === "delete") return armDelete(w);
     if (armedDelete) disarmDelete();
     if (action === "download") return changeSkin(w,action);
@@ -590,8 +621,7 @@
     deactivated = [...document.querySelectorAll(".hall-tabs .hall-tab.is-active")].filter((b) => b !== tabButton);
     for (const b of deactivated) b.classList.remove("is-active");
     tabButton?.classList.add("is-active");
-    if (store && !retry && !checking && !transfer) browse();
-    else render();
+    loadReverseCatalog().finally(() => { if (store && !retry && !checking && !transfer) browse(); else render(); });
   }
   function close() {
     if (!page) return;
