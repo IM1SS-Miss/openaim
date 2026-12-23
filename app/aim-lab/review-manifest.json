@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "reviewedAt": "2026-12-23",
   "reviewer": "Codex · 原始资料与适用范围核对",
   "professionalApproval": false,
@@ -54,6 +54,36 @@
     "pause": "433b6e781a1fcfa262380718e4cbb377cd5673a6c3738823b05267a7410c97ec",
     "jiggle": "0e24e3024882f59816385f133b01d0731f5e90871adf4e2cc63db576543eaba7",
     "latency": "614e517b03fcb37f4ba8c17171042f4cbdd55fc1a86d38707117fe79cac9033b",
-    "exit": "97247284061d36d11943ba36c68364245a648a238f1df02acf86986d5cde70ff"
+    "exit": "97247284061d36d11943ba36c68364245a648a238f1df02acf86986d5cde70ff",
+    "scopeEntry": "80cd60945057b1896b99fa78ddca98a145b1a8a10f7be4fffdfccc581939cff2",
+    "scopeSwap": "c59e3271d374b46d0f9628e1abc5d9a7f6ff34d5dbd3c189a80e4dab23e88427",
+    "splitTargets": "12f0e82b94459a6e83765f626e0317dfd0f64ce8df05af779a87e441823b9d6f",
+    "scopeReturn": "453cf9d1dbf359dfb5ec6955960e24133b6ecd4e4acedaa0ecc8969da2be2ade",
+    "scopeShift": "9cbd67098b621cca8ed13c1600b2312f3f1834b0f6fd7682cd68ed61c1a3785d",
+    "escapeRoute": "5bb2e2381e93c00216f04a2e73a0f159f5c0e350e2cf2965de87746f0bd12e20",
+    "resetAngle": "56e955b23ed26e77aebcf42d6a8cf2969896f13a62481dacb7831684d2c70e63",
+    "orbLift": "c6cf2247daf1f675e13174a3b7323c8d8e0f88078005272a4fb8ce9aa3ccc1c8",
+    "orbDrop": "f7a19767ea2a10f70327d9d8e298a3ce7bb53af1986ecdc21db30b3db58fcd70",
+    "movingGap": "747f3c23c85d2846878ed54e9f95ab6b7051f2dd57c9ca8b9fc0f25a29357ab7",
+    "screenExit": "ac2c69f401b03d2dc83a5f1b47af65db7f3d7b805391753e9eab8ee446b5ccc7",
+    "flashDraw": "007fdef27da58269f56ad9bfb3dad7bbc933fb730293dcc5788e3ba0688f015f",
+    "doorTrack": "2cfd45c6bec57a8a46c8bbe37ba42c8a33e466e0d837bbebbeac068adba49223",
+    "returnHands": "c681714abda1e1a38b2db69bb815b51e5d75e268915ea2cd06817421c5189d1c",
+    "dashStop": "501a429bbb06e0a0332dd2f0e2dfcd0dba7d06bc0c00708f7e7fce90dd230e2c",
+    "dashEdge": "2b279ee5e03072b66f62b81ce0608d324733a53258919d7fb9f17fca332ad1db",
+    "dropTrack": "515d40032a4eaae313e7fc947050f143a2dac9ac3293ec84c28a61733a54401d",
+    "trackBreak": "570984756209bec72640b4f17e277e38766dcaf9ac4bcc5d0ac008a8d3dbf9ab",
+    "highLand": "7fb82830c960675c066a5997d1cb3a0f3123ca09a6f0869d4e8b8a74e1e3710f",
+    "highDoor": "4f96ca44e06388a22fd2a79bde796619dfbc401486dff65369f9a622865ef904",
+    "sameLane": "646635b38c326718cadaf9a7fb86630a872351d5789af910ddca619e5425510e",
+    "strafingView": "43d21272b4c05feafbcbda5152d2ebc06ad75b2888cbe89e78f0792a846384f0",
+    "lostFrame": "90e0c4db846a3f7d249b08f8f132344756745ae5d187cf8e5e16cb7b247aae9f",
+    "eyeReset": "e50211f1ba57160a414db83fdbe6c46d3660aa3f9474e585e90272d58c1873d1"
+  },
+  "videoBatch": {
+    "version": 4,
+    "method": "按视频实际时间戳抽帧，AI 观察前后画面，分开编写训练建议与例外。",
+    "reviewedAt": "2026-12-23",
+    "professionalApproval": false
   }
 }

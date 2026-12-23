@@ -33,6 +33,16 @@ async function search(text, category = '') {
   for (const [i, card] of matches.entries()) {
     const article = add(results, 'article', '');
     add(article, 'h3', card.title);
+    if (card.clip) {
+      add(article,'p','画面观察 · ' + card.citation.title).className = 'clip-note';
+      add(article,'p',card.clip.observation).className = 'clip-note';
+      const play = add(article,'button','联网回看原片 ↗');
+      play.onclick = async () => {
+        try { await window.aimLab.replay(card.knowledgeId); }
+        catch { play.textContent = '无法打开，请展开来源查看链接'; }
+      };
+      add(article,'p','练习建议');
+    }
     add(article, 'p', i ? card.condition + '。' + card.correction + ' ' + card.verificationMetric + ' ' + card.boundary : answer);
     const more = add(article, 'details', '');
     add(more, 'summary', '可能原因与来源 · ' + card.knowledgeId);
@@ -54,6 +64,21 @@ document.querySelector('form').onsubmit = e => {
 };
 for (const b of $('examples').children) b.onclick = () => search(b.textContent);
 $('personal').onclick = () => search('根据我的成绩今天练什么');
+window.aimLab.clips().then(items => {
+  $('clips').options[0].textContent = '视频案例 · ' + items.length + ' 个动作';
+  for (const [key, label] of [['aim','枪法'],['position','身位']]) {
+    const group = add($('clips'),'optgroup');
+    group.label = label;
+    for (const item of items.filter(c => c.category === key)) {
+      const opt = add(group,'option',item.title + ' · ' + item.video.split(' · ')[0]);
+      opt.value = item.title;
+    }
+  }
+});
+$('clips').onchange = () => {
+  if ($('clips').value) search($('clips').value);
+  $('clips').selectedIndex = 0;
+};
 window.aimLab.onQuestion(text => { if (!round) search(text); });
 let remaining = null;
 $('profile').onclick = () => openArchive();

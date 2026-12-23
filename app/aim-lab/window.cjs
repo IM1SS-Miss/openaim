@@ -1,5 +1,6 @@
 'use strict';
-const { BrowserWindow, app, dialog } = require('electron');
+const { BrowserWindow, app, dialog, shell } = require('electron');
+const { clips, replay } = require('../cn-knowledge.cjs');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 let archive, root;
@@ -54,6 +55,12 @@ async function openLab(parent, show = true, question = '') {
     }
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.ipc.handle('lab:clips', () => clips());
+  win.webContents.ipc.handle('lab:replay', (event, id) => {
+    const url = replay(id);
+    if (!url || event.senderFrame !== win.webContents.mainFrame) throw Error('视频片段不可用');
+    return shell.openExternal(url);
+  });
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.webContents.ipc.handle('lab:ask', (_, text, category) => advisor.query(text, category));
   win.webContents.ipc.handle('lab:record', (_, row) => store().record(row));

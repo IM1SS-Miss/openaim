@@ -113,7 +113,7 @@ function advise(question, category, rows, coach) {
   if (!primary) result = ask(chosen.mode ? drills[chosen.mode][1] : '架枪', { category });
   const other = chosen === lab ? origin : lab;
   const rounds = chosen.repeated ? 2 : 1;
-  const plan = chosen.mode && result.matches.length ? { mode: chosen.mode, easy: chosen.easy ?? false, rounds,
+  const plan = chosen.mode && result.matches.length && !primary?.clip ? { mode: chosen.mode, easy: chosen.easy ?? false, rounds,
     label: drills[chosen.mode][0] + ' · ' + rounds + ' 轮练习 + 1 轮复测' } : null;
   let history;
   if (chosen === lab && chosen.group[0].source === 'lab') {

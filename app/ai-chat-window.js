@@ -142,7 +142,9 @@
         const weekly = week && ('本周 · ' + week.rounds + ' 轮，实练 ' + week.seconds + ' 秒。' +
           (week.shots ? week.samples + ' 轮有准确枪数，合计 ' + week.hits + '/' + week.shots + '（' +
             week.accuracy.toFixed(1) + '%）。不同场景合计仅供概览。' : '暂无可核对的命中数。'));
-        const content = bubble('assistant', [weekly, r.evidence, (ref || (!weekly && !r.evidence)) && r.answer,
+        const clip = r.matches[0]?.clip;
+        const content = bubble('assistant', [weekly, r.evidence, clip && '官方演示画面 · ' + clip.observation,
+          (ref || (!weekly && !r.evidence)) && r.answer,
           ref && '资料置信度 · ' + r.matches[0].confidence.label + '。' + r.matches[0].confidence.reason,
           ref && ref.kind + ' · ' + ref.title, ref?.url].filter(Boolean).join('\n'));
         content.previousElementSibling.textContent = '离线分析 · 本条问答不加入联网历史';

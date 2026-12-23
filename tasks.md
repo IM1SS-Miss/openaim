@@ -60,6 +60,12 @@ T-019 音效和 T-020 技能为 P1。补充包的 41 项素材状态与本表的
 
 ## 5. 当前任务卡
 
+### T-030 官方视频复盘教材
+
+[视频核验表](docs/aim-video-knowledge.zh-CN.md)列出 12 段官方演示、24 张抽帧卡及回看时间范围。2026 年 12 月 23 日执行 `npm --prefix app test` 共 246 项通过，`npm --prefix app run test:aim` 共 14 项通过，86 道自编题前三命中，10 道无解题未引用。`node scripts/check-coach-ui.cjs --analysis` 及 `node scripts/check-aim-ui.cjs --built` 通过。浏览器回看使用模拟打开检查链接，具体播放定位依赖用户浏览器。尚待专业教练复核。
+
+在 `app/aim-lab/knowledge.json` 保存原片链接、时间范围、画面观察与专项练法，`app/cn-knowledge.cjs` 校验版本和时间。
+
 ### T-029 长期档案、逐枪复盘与教材核验
 
 在 `app/aim-lab/` 实现独立本机档案、可追溯落点、同条件趋势与备份恢复。`app/round-evidence.js` 增加原场景手动归档，原教练基准保持独立。`app/cn-knowledge.cjs` 只检索通过来源和适用范围核验的版本。[核验表](docs/aim-knowledge-review.zh-CN.md)覆盖 50 张卡、10 个来源。专业教练签审和真人效果校准待完成。

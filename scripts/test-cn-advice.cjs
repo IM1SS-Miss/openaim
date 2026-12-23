@@ -40,6 +40,16 @@ test('group only comparable rounds, distinguish repeated observations and drop i
   assert.equal(a.query('今天练什么').plan, undefined);
 });
 
+test('video examples never supply evidence of a personal mistake or prescribe extra rounds', () => {
+  const advisor = createAdvisor();
+  for (let i=0;i<3;i++) advisor.record(sample);
+  const example = advisor.query('退镜转火');
+  assert.ok(example.matches[0].clip);
+  assert.ok(!example.plan);
+  assert.equal(advisor.query('同屏双人').confidence,undefined);
+  assert.equal(advisor.query('转火').plan.rounds,2);
+});
+
 test('order errors are distinct from missed shots, sparse tracking never triggers a finding', () => {
   const a = createAdvisor();
   for (let i=0;i<3;i++) {

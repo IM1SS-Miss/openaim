@@ -49,6 +49,8 @@ form > * { padding:7px 9px; height:39px }
 #detail tbody tr:hover { background:#203842 }
 #detail .table { max-height:38vh; overflow:auto }
 #detail .miss { color:#ff9d8f }
+#clips { width:100%; margin-bottom:12px; color:#c2d7e4; text-overflow:ellipsis }
+.clip-note { border-left:2px solid var(--mint); padding-left:10px; color:#b8d0de; font-size:13px }
 #personal { color:var(--mint); width:100%; margin-bottom:10px }
 #results .evidence { white-space:pre-line; font-size:13px; color:#cfe4ee }
 #examples { margin:12px 0 20px; gap:7px }

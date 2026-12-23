@@ -7,7 +7,9 @@ const { setTimeout: delay } = require('node:timers/promises');
 const root = path.resolve(__dirname, '../app');
 
 async function check() {
-  const { app, BrowserWindow } = require('electron');
+  const { app, BrowserWindow, shell } = require('electron');
+  const opened = [];
+  shell.openExternal = async url => { opened.push(url); };
   const from = process.argv.includes('--built') ? path.join(root, 'dist-aim/resources/app') : root;
   const profile = fs.mkdtempSync(path.join(app.getPath('temp'), 'openvaim-lab-'));
   app.setPath('userData', profile);
@@ -27,6 +29,19 @@ async function check() {
   if (process.argv.includes('--preview')) {
     const frame = await win.webContents.capturePage();
     fs.writeFileSync(path.resolve(root, '../test-data/aim-preview.png'), frame.toPNG());
+  }
+  await waitFor("document.querySelectorAll('#clips optgroup option').length===24");
+  await js("document.querySelector('#clips').selectedIndex=1;document.querySelector('#clips').dispatchEvent(new Event('change'))");
+  await waitFor("document.querySelector('.clip-note')?.innerText.includes('HEADHUNTER')");
+  assert.ok(await js("document.querySelector('#results button').textContent.includes('联网回看')"));
+  assert.equal(opened.length,0);
+  await js("document.querySelector('#results button').click()");
+  await delay(100);
+  assert.deepEqual(opened,[require(path.join(from,'cn-knowledge.cjs')).replay('scopeEntry')]);
+  if (process.argv.includes('--preview')) {
+    await delay(300);
+    const frame = await win.webContents.capturePage();
+    fs.writeFileSync(path.resolve(root, '../test-data/aim-video.png'), frame.toPNG());
   }
   await js("document.querySelector('#examples button:nth-child(3)').click()");
   await waitFor("document.querySelector('#results').innerText.includes('逐角')");

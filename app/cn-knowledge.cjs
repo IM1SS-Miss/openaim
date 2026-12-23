@@ -4,14 +4,39 @@ const review = require('./aim-lab/review-manifest.json');
 const { createHash } = require('node:crypto');
 function verified(book, card) {
   const source = book.sources[card.source];
-  if (book.version !== review.version || card.reviewStatus !== 'source_checked' || source?.active !== true) return false;
+  if (book.version !== review.version || source?.active !== true) return false;
+  if (source.media || card.clip) {
+    const { startMs, endMs, observation } = card.clip || {};
+    if (card.reviewStatus !== 'frames_checked' || !observation || !source.media ||
+        !Number.isSafeInteger(startMs) || !Number.isSafeInteger(endMs) || startMs < 0 ||
+        endMs <= startMs || endMs > source.media.durationMs) return false;
+  } else if (card.reviewStatus !== 'source_checked') return false;
   const digest = createHash('sha256').update(JSON.stringify([card, source])).digest('hex');
   return review.cards[card.knowledgeId] === digest;
+}
+// Resolve only the pinned official file, never a URL supplied by a renderer or a question.
+function replay(id) {
+  const card = library.cards.find(c => c.knowledgeId === id);
+  if (!card?.clip || !verified(library, card)) return null;
+  const url = new URL(library.sources[card.source].media.url);
+  if (url.origin !== 'https://cmsassets.rgpub.io' || !url.pathname.endsWith('.mp4')) return null;
+  url.hash = 't=' + card.clip.startMs/1000 + ',' + card.clip.endMs/1000;
+  return url.href;
+}
+function timeLabel(ms) {
+  return String(Math.floor(ms/60000)).padStart(2,'0') + ':' + (ms%60000/1000).toFixed(3).padStart(6,'0');
+}
+function citationFor(card, source) {
+  if (!card.clip) return source;
+  const { startMs, endMs } = card.clip;
+  const segment = timeLabel(startMs) + '–' + timeLabel(endMs);
+  return { ...source, title:source.title + ' · ' + segment, segment, url:replay(card.knowledgeId) };
 }
 const normalize = text => text.normalize('NFKC').toLowerCase().replace(/\s/g, '');
 const gap = (answer, reason = 'unsupported') => ({ answer, reason, matches: [] });
 
 function confidenceFor(source) {
+  if (source?.media) return { level:'low', label:'低', reason:'画面提供实例，练习效果和个人原因仍需验证' };
   if (source?.kind?.includes('官方训练任务')) return { level:'medium', label:'中', reason:'项目练法参考了官方列出的任务类型' };
   if (source?.kind?.includes('原始研究')) return { level:'medium', label:'中', reason:'研究描述了相近任务，练习效果待验证' };
   if (source?.kind?.includes('官方机制')) return { level:'medium', label:'中', reason:'官方说明支持背景机制，练习步骤由项目设计' };
@@ -38,7 +63,7 @@ function ask(question, filters = {}, book = library) {
     const terms = [...new Set([card.title, ...card.symptoms])].filter(term => text.includes(normalize(term)));
     if (!terms.length) continue;
     const score = Math.max(...terms.map(t => t.length)) + (terms.length - 1) * 0.5;
-    matches.push({ ...card, citation, score, terms });
+    matches.push({ ...card, citation:citationFor(card,citation), score, terms });
   }
   matches.sort((a, b) => b.score - a.score);
   if (!matches.length) return gap('没有匹配这些条件的资料。请核对版本或分类，试着描述一个动作，例如“转火时过甩”。', 'unmatched');
@@ -50,4 +75,9 @@ function ask(question, filters = {}, book = library) {
     ...card, confidence: confidenceFor(card.citation),
   })) };
 }
-module.exports = { ask, verified };
+function clips() {
+  return library.cards.filter(c => c.clip && verified(library,c)).map(c => ({
+    knowledgeId:c.knowledgeId, title:c.title, category:c.category, video:library.sources[c.source].title,
+  }));
+}
+module.exports = { ask, verified, clips, replay };

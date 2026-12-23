@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "rights": "openVaim 原创练习与复盘提示。外部来源仅列出处和依据范围，未收录第三方素材。",
   "sources": {
     "guide": {
@@ -91,6 +91,186 @@
       "active": true,
       "kind": "官方训练任务 · 设计参考",
       "section": "Headshots / Microflexing / Wallpeek"
+    },
+    "chamber0": {
+      "author": "Riot Games",
+      "title": "尚勃勒 · HEADHUNTER",
+      "url": "https://playvalorant.com/en-us/agents/chamber/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "HEADHUNTER",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data_live/745571f61d83d880c42278a35a072cdd8b7bfa12.mp4",
+        "durationMs": 7633,
+        "fps": 30,
+        "sha256": "1a304d45db48e2db5379e4162fcd2dad50948915d2e6bb4d69356adc2705163f"
+      }
+    },
+    "chamber1": {
+      "author": "Riot Games",
+      "title": "尚勃勒 · RENDEZVOUS",
+      "url": "https://playvalorant.com/en-us/agents/chamber/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "RENDEZVOUS",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data_live/6d191f3734a8170d99f66642041da9f33240d319.mp4",
+        "durationMs": 14500,
+        "fps": 60,
+        "sha256": "becee2ce4a1051e60cb1410411678fb710e67ff29f1b1175a69406c9c65a1e46"
+      }
+    },
+    "chamber3": {
+      "author": "Riot Games",
+      "title": "尚勃勒 · TOUR DE FORCE",
+      "url": "https://playvalorant.com/en-us/agents/chamber/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "TOUR DE FORCE",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data_live/49f14376a65d54586c350e7fe863ba30911032a0.mp4",
+        "durationMs": 15500,
+        "fps": 60,
+        "sha256": "cba033a41bccc8e2d8ae801cba92538f69b864cb01ccfe6a47dc89fbc6a6ea1a"
+      }
+    },
+    "iso1": {
+      "author": "Riot Games",
+      "title": "壹决 · DOUBLE TAP",
+      "url": "https://playvalorant.com/en-us/agents/iso/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "DOUBLE TAP",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/11ad2731215ec978c89fdb675aaf3b591c3c3c55.mp4",
+        "durationMs": 14500,
+        "fps": 60,
+        "sha256": "af1d2274af904dcf41534a27cdab2c224b9c5a4b20fe860c493d573861e85a8b"
+      }
+    },
+    "iso2": {
+      "author": "Riot Games",
+      "title": "壹决 · CONTINGENCY",
+      "url": "https://playvalorant.com/en-us/agents/iso/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "CONTINGENCY",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/5e331c774ffde4e8e0c45a8844b0237b7d75ba3b.mp4",
+        "durationMs": 12683,
+        "fps": 60,
+        "sha256": "7488d040345f9a984eeba686b157aa79925749e451677b227834ce1e6429f044"
+      }
+    },
+    "phoenix0": {
+      "author": "Riot Games",
+      "title": "不死鸟 · CURVEBALL",
+      "url": "https://playvalorant.com/en-us/agents/phoenix/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "CURVEBALL",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/c62125b1b5637b7b0e0881348502f7e8b8e93572.mp4",
+        "durationMs": 11700,
+        "fps": 30,
+        "sha256": "0f11faaa7a611149fec212863e528e6837d1a69f0ef22141a578a781838df7cd"
+      }
+    },
+    "reyna1": {
+      "author": "Riot Games",
+      "title": "芮娜 · DISMISS",
+      "url": "https://playvalorant.com/en-us/agents/reyna/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "DISMISS",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/6a7db5a37dd8e6e6671699ff30ad297cf1f2eeda.mp4",
+        "durationMs": 21966,
+        "fps": 30,
+        "sha256": "d8c35b8b1ac89bf298f28bfbf03a583f9e69156ccb6585dc5f5942ac0579f4c6"
+      }
+    },
+    "jett1": {
+      "author": "Riot Games",
+      "title": "捷风 · TAILWIND",
+      "url": "https://playvalorant.com/en-us/agents/jett/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "TAILWIND",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/ec6b3cf1f8ac09d597b0193de1d7bb81335b40e4.mp4",
+        "durationMs": 9383,
+        "fps": 60,
+        "sha256": "f2defd3305052b74a7a30d8efbdbf7351cb0889be16f848963749cae7bac80a5"
+      }
+    },
+    "neon3": {
+      "author": "Riot Games",
+      "title": "霓虹 · OVERDRIVE",
+      "url": "https://playvalorant.com/en-us/agents/neon/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "OVERDRIVE",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/917de7be4f9bad96b54f47a4de6f91c323a57a6a.mp4",
+        "durationMs": 6500,
+        "fps": 30,
+        "sha256": "9747b7bb20e605bd4b617e56bd3a8a5ba543356732c2e9406abf2d3634d1ca63"
+      }
+    },
+    "omen2": {
+      "author": "Riot Games",
+      "title": "幽影 · SHROUDED STEP",
+      "url": "https://playvalorant.com/en-us/agents/omen/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "SHROUDED STEP",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/33550fee410c5a55ea8832f41827a12aaddb686f.mp4",
+        "durationMs": 10333,
+        "fps": 30,
+        "sha256": "450527629210291eae24035ab1779f3170063a37ef3e1014ca33e1381cdacea4"
+      }
+    },
+    "clove2": {
+      "author": "Riot Games",
+      "title": "暮蝶 · Pick-Me-Up",
+      "url": "https://playvalorant.com/en-us/agents/clove/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "Pick-Me-Up",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/4adb022f083d3887f73d23f60de71cccb45e6d83.mp4",
+        "durationMs": 16683,
+        "fps": 60,
+        "sha256": "da1dd60b8fbf380c84f48f73ffef5b2458b7f14794c9b1dfb75ef0a138749dbb"
+      }
+    },
+    "reyna2": {
+      "author": "Riot Games",
+      "title": "芮娜 · LEER",
+      "url": "https://playvalorant.com/en-us/agents/reyna/",
+      "basis": "画面来自官方能力演示。下列训练动作是项目根据抽帧观察设计的复盘练习。",
+      "active": true,
+      "kind": "官方视频 · AI 抽帧分析",
+      "section": "LEER",
+      "media": {
+        "url": "https://cmsassets.rgpub.io/sanity/files/dsfx7636/game_data/01030fba2df618b91c6185bb076f54e8c6c40415.mp4",
+        "durationMs": 12900,
+        "fps": 30,
+        "sha256": "6c913eca1a07f720c913fa3277c2a647ae74adde7835b0ce32bee64166bfbf3c"
+      }
     }
   },
   "cards": [
@@ -1399,6 +1579,707 @@
       "reviewStatus": "source_checked",
       "evidence": "general",
       "boundary": "被迫交战和退路失效时单列。"
+    },
+    {
+      "knowledgeId": "scopeEntry",
+      "title": "开镜前先找目标",
+      "category": "aim",
+      "ability": "scopeEntry",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "同一入口有远近两个目标",
+      "symptoms": [
+        "开镜前",
+        "开镜找人",
+        "开镜丢人",
+        "镜内找人"
+      ],
+      "possibleCauses": "开镜后大幅找人也可能是对方变向。",
+      "correction": "暂停在开镜前，先指出要打的人，再看镜框初现时他在哪里。",
+      "recommendedDrill": null,
+      "verificationMetric": "记录目标已在框内的次数和可判定次数。",
+      "source": "chamber0",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "不能据此规定远近优先级。",
+      "clip": {
+        "startMs": 2033,
+        "endMs": 2833,
+        "observation": "右墙移出后可见两人，镜框出现时远处一人在框内，另一人在框外右侧。"
+      }
+    },
+    {
+      "knowledgeId": "scopeSwap",
+      "title": "退镜后的第二个目标",
+      "category": "aim",
+      "ability": "scopeSwap",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "首目标结束且第二人仍可见",
+      "symptoms": [
+        "退镜转火",
+        "退镜后",
+        "开镜转火",
+        "远近转火"
+      ],
+      "possibleCauses": "可能仍在看首目标反馈，也可能第二人已移动。",
+      "correction": "退镜时先找第二人的位置，再确认准星。定点切换练习只模拟换靶。",
+      "recommendedDrill": "switch",
+      "verificationMetric": "单列换靶首击和间隔。",
+      "source": "chamber0",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "二维靶无法模拟镜头缩放。",
+      "clip": {
+        "startMs": 2833,
+        "endMs": 4433,
+        "observation": "远处出现命中反馈后镜框退出，画面移向右侧，随后第二个目标倒下。"
+      }
+    },
+    {
+      "knowledgeId": "splitTargets",
+      "title": "同屏双人时检查第二条线",
+      "category": "position",
+      "ability": "splitTargets",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "两人同时可见且有录像",
+      "symptoms": [
+        "同屏双人",
+        "两人同屏",
+        "双人同框",
+        "两人一起露"
+      ],
+      "possibleCauses": "可能忽略侧面，也可能没有分割视线的掩体。",
+      "correction": "从两人同框时往前回退几帧，检查是否有只看见一人的停点。",
+      "recommendedDrill": null,
+      "verificationMetric": "区分可拆分、不可拆分和未知。",
+      "source": "chamber0",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "同屏不能证明两人都能开火。",
+      "clip": {
+        "startMs": 2300,
+        "endMs": 3100,
+        "observation": "远通道和右侧近处各有一人，镜头随后集中到远处。"
+      }
+    },
+    {
+      "knowledgeId": "scopeReturn",
+      "title": "狙击首枪后复架入口",
+      "category": "aim",
+      "ability": "scopeReturn",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "首枪后仍准备看同一入口",
+      "symptoms": [
+        "重新开镜",
+        "狙击复位",
+        "狙击连架",
+        "狙击首枪后"
+      ],
+      "possibleCauses": "可能丢掉原参照，也可能主动改架。",
+      "correction": "退镜时找门框作参照，对比再次开镜前后的准星。",
+      "recommendedDrill": null,
+      "verificationMetric": "统计同入口复架仍需大幅修正的次数。",
+      "source": "chamber3",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "只看复位，不评价继续架枪是否安全。",
+      "clip": {
+        "startMs": 3000,
+        "endMs": 5500,
+        "observation": "开枪后镜框消失，随后再次开镜对着同一门洞。"
+      }
+    },
+    {
+      "knowledgeId": "scopeShift",
+      "title": "从旧落点移向第二人",
+      "category": "aim",
+      "ability": "scopeShift",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "新目标接近原枪线",
+      "symptoms": [
+        "旧落点",
+        "旧枪线",
+        "狙击微调",
+        "狙击第二人"
+      ],
+      "possibleCauses": "可能是目标走入，也可能是视角微调。",
+      "correction": "对照门框和准星分清谁在移动，用小靶练短距离修正。",
+      "recommendedDrill": "precision",
+      "verificationMetric": "记录第二人首击结果和回拉次数。",
+      "source": "chamber3",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "无法从目标靠近中心推断鼠标移动量。",
+      "clip": {
+        "startMs": 5500,
+        "endMs": 9500,
+        "observation": "目标先在镜内右侧，随后靠近中心，射击时镜框退出。"
+      }
+    },
+    {
+      "knowledgeId": "escapeRoute",
+      "title": "出掩体前预选回撤点",
+      "category": "position",
+      "ability": "escapeRoute",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "前移取信息且有退路",
+      "symptoms": [
+        "撤回点",
+        "回撤点",
+        "回退路线",
+        "退路规划"
+      ],
+      "possibleCauses": "只盯前方可能忽略侧面。",
+      "correction": "移出前指出返回点，前移后检查返回途中还有哪些遮挡。",
+      "recommendedDrill": null,
+      "verificationMetric": "记录出角前能指出退路的次数。",
+      "source": "chamber1",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "技能位移和步行退回分组。",
+      "clip": {
+        "startMs": 5000,
+        "endMs": 8000,
+        "observation": "地面可见标记，视角接近灰墙后逐渐打开到沙地通道。"
+      }
+    },
+    {
+      "knowledgeId": "resetAngle",
+      "title": "回撤后重查侧面",
+      "category": "position",
+      "ability": "resetAngle",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "回到原位置仍有接敌可能",
+      "symptoms": [
+        "回撤后",
+        "传送回来",
+        "退回后",
+        "回到原位"
+      ],
+      "possibleCauses": "离开期间旧角可能失去观察。",
+      "correction": "对照回撤前后入口，把中途没看的方向标为未知，回撤后重查。",
+      "recommendedDrill": null,
+      "verificationMetric": "记录漏查的方向。",
+      "source": "chamber1",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "片中没有证明回撤点安全。",
+      "clip": {
+        "startMs": 8000,
+        "endMs": 10500,
+        "observation": "通道视角经亮色特效切回平台，武器出现后画面向右转。"
+      }
+    },
+    {
+      "knowledgeId": "orbLift",
+      "title": "从人物切向上方小目标",
+      "category": "aim",
+      "ability": "orbLift",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "从人物转向上方目标",
+      "symptoms": [
+        "上方小目标",
+        "抬枪打球",
+        "垂直切换",
+        "壹决球"
+      ],
+      "possibleCauses": "可能仍在看上一目标，或上移距离估计有误。",
+      "correction": "先找到上方目标再移动，用小靶练最后一次微调。",
+      "recommendedDrill": "precision",
+      "verificationMetric": "记录上方目标可见时的首击结果。",
+      "source": "iso1",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "内置题面不单测垂直转向。",
+      "clip": {
+        "startMs": 2400,
+        "endMs": 3300,
+        "observation": "人物上方出现紫球，镜头向上转并出现射击效果。"
+      }
+    },
+    {
+      "knowledgeId": "orbDrop",
+      "title": "打球后回到头线",
+      "category": "aim",
+      "ability": "orbDrop",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "上方目标结束且还有人可见",
+      "symptoms": [
+        "打球后",
+        "头线复位",
+        "回到头线",
+        "抬完枪"
+      ],
+      "possibleCauses": "可能还盯着特效，或没确认下一人。",
+      "correction": "先找下一条枪线，回看第一次下移停在哪里。用换靶练重新选点。",
+      "recommendedDrill": "switch",
+      "verificationMetric": "标记下移是否越过新目标及首击结果。",
+      "source": "iso1",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "不据此认定应该优先打球。",
+      "clip": {
+        "startMs": 3300,
+        "endMs": 4500,
+        "observation": "向上射击后视角下移，左侧箱旁仍可看到另一人。"
+      }
+    },
+    {
+      "knowledgeId": "movingGap",
+      "title": "移动遮挡两侧的空隙",
+      "category": "position",
+      "ability": "movingGap",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "移动屏障与固定箱体同框",
+      "symptoms": [
+        "移动遮挡",
+        "盾墙边缘",
+        "墙边空隙",
+        "移动墙",
+        "盾后"
+      ],
+      "possibleCauses": "中央被遮住时容易漏看两侧。",
+      "correction": "先标屏障左右和箱边可见区，一秒后再标一次。",
+      "recommendedDrill": null,
+      "verificationMetric": "记录侧面新增开口次数。",
+      "source": "iso2",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "可见范围无法证明子弹碰撞范围。",
+      "clip": {
+        "startMs": 2500,
+        "endMs": 6000,
+        "observation": "屏障沿通道前移，两侧仍能看见箱体和部分地面。"
+      }
+    },
+    {
+      "knowledgeId": "screenExit",
+      "title": "屏障消失后确认目标",
+      "category": "aim",
+      "ability": "screenExit",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "遮挡即将离开枪线",
+      "symptoms": [
+        "屏障消失",
+        "遮挡消失",
+        "墙消失",
+        "盾过了"
+      ],
+      "possibleCauses": "可能把特效中心当成目标。",
+      "correction": "用箱边记住通道，画面恢复后先找实际目标。",
+      "recommendedDrill": null,
+      "verificationMetric": "分别记录见人后开火与对遮挡开火次数。",
+      "source": "iso2",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "压制和明确预穿意图单列。",
+      "clip": {
+        "startMs": 8500,
+        "endMs": 11000,
+        "observation": "第二视角中屏障逐渐占满画面，随后通道重新可见。"
+      }
+    },
+    {
+      "knowledgeId": "flashDraw",
+      "title": "道具切枪与出角顺序",
+      "category": "position",
+      "ability": "flashDraw",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "道具出手后准备过门",
+      "symptoms": [
+        "闪后出门",
+        "闪后拉",
+        "闪后出角",
+        "切枪出角",
+        "道具切枪"
+      ],
+      "possibleCauses": "可能过早暴露，也可能队友先接敌。",
+      "correction": "依次标出道具离手、武器出现和首次见人三个时刻。",
+      "recommendedDrill": null,
+      "verificationMetric": "记录初见时武器已出现的次数。",
+      "source": "phoenix0",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "武器出现不等于可以开火，无法证明对方已被闪。",
+      "clip": {
+        "startMs": 1800,
+        "endMs": 3300,
+        "observation": "亮球离手后步枪重新出现，门内人物随后进入视野。"
+      }
+    },
+    {
+      "knowledgeId": "doorTrack",
+      "title": "门框预瞄与初见修正",
+      "category": "aim",
+      "ability": "doorTrack",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "门边有高度参照",
+      "symptoms": [
+        "门框预瞄",
+        "拱门预瞄",
+        "门边预置",
+        "门框接敌"
+      ],
+      "possibleCauses": "可能准星留在墙边，也可能内外有高低差。",
+      "correction": "暂停在初见前，用门框核对初见时需要横移还是抬枪。",
+      "recommendedDrill": null,
+      "verificationMetric": "分开记录高度和横向误差。",
+      "source": "phoenix0",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "只比较同一入口相似站位。",
+      "clip": {
+        "startMs": 3000,
+        "endMs": 4200,
+        "observation": "画面从墙边过渡到拱门内，人物出现在通道中央附近。"
+      }
+    },
+    {
+      "knowledgeId": "returnHands",
+      "title": "武器离手时保留目标参照",
+      "category": "aim",
+      "ability": "returnHands",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "目标可见且武器暂时离开画面",
+      "symptoms": [
+        "武器离手",
+        "技能结束找人",
+        "收枪后找人",
+        "恢复持枪"
+      ],
+      "possibleCauses": "可能在看技能特效或检查第二条线。",
+      "correction": "分段标出人物和屏幕中心。恢复持枪时确认目标位置是否改变。",
+      "recommendedDrill": null,
+      "verificationMetric": "记录重新持枪后仍需大幅修正的次数。",
+      "source": "reyna1",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "技能时段不能算作纯瞄准反应时间。",
+      "clip": {
+        "startMs": 1200,
+        "endMs": 4400,
+        "observation": "视角从步枪切到双手特效再恢复步枪，左侧人物仍可见。"
+      }
+    },
+    {
+      "knowledgeId": "dashStop",
+      "title": "长位移后辨认通道终点",
+      "category": "position",
+      "ability": "dashStop",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "前向位移穿过明显地标",
+      "symptoms": [
+        "冲刺落点",
+        "冲刺后",
+        "突进落点",
+        "位移终点",
+        "前冲后"
+      ],
+      "possibleCauses": "只看起点可能漏掉终点侧方。",
+      "correction": "位移前点出预计停靠的墙边，位移后列出新增入口。",
+      "recommendedDrill": null,
+      "verificationMetric": "检查终点是否接近预选遮挡。",
+      "source": "jett1",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "原片没有对枪结果，不能证明终点安全。",
+      "clip": {
+        "startMs": 2400,
+        "endMs": 3600,
+        "observation": "开阔区域的视角快速进入两墙之间，绿色箱体退到画面左侧。"
+      }
+    },
+    {
+      "knowledgeId": "dashEdge",
+      "title": "侧移后重找门口",
+      "category": "position",
+      "ability": "dashEdge",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "横向位移改变观察角度",
+      "symptoms": [
+        "横向突进",
+        "侧移后",
+        "侧向位移",
+        "侧滑后找门"
+      ],
+      "possibleCauses": "先前不可见的入口出现在视野边缘。",
+      "correction": "对比位移前后的同一箱角，检查新露出的近门有没有漏看。",
+      "recommendedDrill": null,
+      "verificationMetric": "统计终点新增但没检查的近入口。",
+      "source": "jett1",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "技能位移距离不能照搬到普通横移。",
+      "clip": {
+        "startMs": 6000,
+        "endMs": 7200,
+        "observation": "视角快速横移后，绿箱相对位置改变，左侧出现近处门边。"
+      }
+    },
+    {
+      "knowledgeId": "dropTrack",
+      "title": "从高台向下寻找目标",
+      "category": "aim",
+      "ability": "dropTrack",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "从平台边看向下方目标",
+      "symptoms": [
+        "高台跟枪",
+        "俯视跟枪",
+        "高打低",
+        "下方目标",
+        "俯角跟枪"
+      ],
+      "possibleCauses": "只做水平跟随可能忽略俯角变化。",
+      "correction": "标出平台边和目标脚下地面，比较下调前后准星与目标的位置。",
+      "recommendedDrill": null,
+      "verificationMetric": "记录首次纵向修正方向。",
+      "source": "neon3",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "特殊攻击演示不支持普通步枪弹道结论。",
+      "clip": {
+        "startMs": 1500,
+        "endMs": 2700,
+        "observation": "视角接近平台边，镜头向下转，亮线指向较低处的人物。"
+      }
+    },
+    {
+      "knowledgeId": "trackBreak",
+      "title": "跟随与跨区换靶分段",
+      "category": "aim",
+      "ability": "trackBreak",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "跟随中要换到另一片区域",
+      "symptoms": [
+        "跟枪转火",
+        "跟枪换人",
+        "连续跟枪换目标",
+        "跨区跟枪"
+      ],
+      "possibleCauses": "换靶空档可能被误算成跟随失误。",
+      "correction": "分别标出离开旧目标、跨区移动、重新跟住的时刻。横移靶只练持续跟随。",
+      "recommendedDrill": "track",
+      "verificationMetric": "单列换靶空档和覆盖帧。",
+      "source": "neon3",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "亮线不能证明逐帧命中，单靶练习不测切换。",
+      "clip": {
+        "startMs": 3500,
+        "endMs": 5500,
+        "observation": "亮线先朝下方右侧，画面随后转向更远的通道。"
+      }
+    },
+    {
+      "knowledgeId": "highLand",
+      "title": "上箱后检查脚下盲区",
+      "category": "position",
+      "ability": "highLand",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "到达高处后下方可能被平台边缘挡住",
+      "symptoms": [
+        "上箱后",
+        "箱顶视角",
+        "高台盲区",
+        "传送上箱"
+      ],
+      "possibleCauses": "高位也可能失去近处地面视野。",
+      "correction": "标出箱面挡住的区域，对照低位画面检查新增和失去的视线。",
+      "recommendedDrill": null,
+      "verificationMetric": "每次标出一处新盲区或记为未知。",
+      "source": "omen2",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "片中没有脚下敌人，不能推测具体藏人位。",
+      "clip": {
+        "startMs": 6400,
+        "endMs": 8800,
+        "observation": "视角从地面转到箱顶，近处出现大块箱面，远侧入口相对位置改变。"
+      }
+    },
+    {
+      "knowledgeId": "highDoor",
+      "title": "从箱顶重新预瞄低门",
+      "category": "aim",
+      "ability": "highDoor",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "改变高度后观察门洞",
+      "symptoms": [
+        "高位预瞄",
+        "箱顶预瞄",
+        "高处架门",
+        "高台架门"
+      ],
+      "possibleCauses": "沿用地面瞄准高度可能产生偏差。",
+      "correction": "以门洞地面作参照，出现站立目标时再校准。",
+      "recommendedDrill": null,
+      "verificationMetric": "分站位记录初见时上抬和下压的次数。",
+      "source": "omen2",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "不能从空门确定精确头线。",
+      "clip": {
+        "startMs": 8400,
+        "endMs": 9600,
+        "observation": "从箱顶向下转动视角，门洞和地面逐渐进入画面。"
+      }
+    },
+    {
+      "knowledgeId": "sameLane",
+      "title": "同一门洞的相邻双靶",
+      "category": "aim",
+      "ability": "sameLane",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "间距小且首选目标明确",
+      "symptoms": [
+        "相邻双靶",
+        "并排两人",
+        "近间距切换",
+        "同门双人"
+      ],
+      "possibleCauses": "可能在两人之间过早点下。",
+      "correction": "先选一人，首靶结束再转移。定点切换练确认动作，复盘只比较近间距片段。",
+      "recommendedDrill": "switch",
+      "verificationMetric": "统计相邻目标之间的第二靶首击。",
+      "source": "clove2",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "演示不决定先左还是先右，内置点序包含不同间距。",
+      "clip": {
+        "startMs": 0,
+        "endMs": 1600,
+        "observation": "门前两人同框，右侧人物出现射击反馈后另一人仍在门边。"
+      }
+    },
+    {
+      "knowledgeId": "strafingView",
+      "title": "横移时核对门边遮挡",
+      "category": "position",
+      "ability": "strafingView",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "观察门口目标且自己在横移",
+      "symptoms": [
+        "横移看门",
+        "门边遮挡",
+        "横移架门",
+        "横移出掩体"
+      ],
+      "possibleCauses": "只盯目标可能漏看身侧开口。",
+      "correction": "用固定门柱作参照，检查横移起点与终点哪些方向重新露出。",
+      "recommendedDrill": null,
+      "verificationMetric": "按方向记录新增的开口。",
+      "source": "clove2",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "片中有技能状态，不能推断普通横移速度。",
+      "clip": {
+        "startMs": 2400,
+        "endMs": 5200,
+        "observation": "门边有人物，右侧斜坡和墙体占画面比例随视角变化。"
+      }
+    },
+    {
+      "knowledgeId": "lostFrame",
+      "title": "视野受限片段单独标记",
+      "category": "position",
+      "ability": "lostFrame",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "评价受干扰时的清角",
+      "symptoms": [
+        "致盲片段",
+        "视野受限",
+        "失明时",
+        "近视效果",
+        "看不见人"
+      ],
+      "possibleCauses": "信息不全时容易把目标不可见记作漏搜。",
+      "correction": "按可见、受限、恢复分段，只在可见目标和遮挡边界时评价。",
+      "recommendedDrill": null,
+      "verificationMetric": "受限片段单列，不计入可判定次数。",
+      "source": "reyna2",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "不能从特效推断其他玩家视野。",
+      "clip": {
+        "startMs": 6400,
+        "endMs": 9600,
+        "observation": "庭院画面出现紫色遮蔽，一度朝向地面，随后恢复视野。"
+      }
+    },
+    {
+      "knowledgeId": "eyeReset",
+      "title": "处理空中干扰后回到入口",
+      "category": "aim",
+      "ability": "eyeReset",
+      "gameVersion": "general",
+      "mapId": null,
+      "agentId": null,
+      "condition": "视线被上方物体带离入口",
+      "symptoms": [
+        "打眼后",
+        "打眼复位",
+        "打完眼",
+        "准星回位"
+      ],
+      "possibleCauses": "处理完干扰物可能仍看着高处。",
+      "correction": "先选定要返回的入口，再核对干扰结束后准星的位置。练习时模拟上下换靶。",
+      "recommendedDrill": "switch",
+      "verificationMetric": "记录返回后是否仍需大幅下调。",
+      "source": "reyna2",
+      "reviewStatus": "frames_checked",
+      "evidence": "general",
+      "boundary": "不判断击毁时刻或技能收益。",
+      "clip": {
+        "startMs": 10400,
+        "endMs": 12400,
+        "observation": "上方出现紫色物体，视角上抬，遮蔽消退后重新看到远处入口。"
+      }
     }
   ]
 }

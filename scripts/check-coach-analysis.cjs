@@ -33,6 +33,12 @@ async function checkAnalysis({ js, find, until, click, capture, stored, win, rel
     await display(input);
     await until(find('.cd-status') + "?.dataset.ready==='no'");
     await capture('ai-initial');
+    await fill(input,'闪后出角要看什么');
+    await click('.cd-local');
+    await until(find('.cd-assistant .cd-message-text') + "?.textContent.includes('CURVEBALL')");
+    assert.ok(await js(find('.cd-assistant .cd-message-text') + ".textContent.includes('官方演示画面')"));
+    assert.equal(requests.length,0);
+    await click('.cd-clear');
     await fill(input, '只在离线检查我的定位和本周训练数据');
     await click('.cd-local');
     await until(find('.cd-assistant .cd-message-text') + "?.textContent.includes('中位数')");
