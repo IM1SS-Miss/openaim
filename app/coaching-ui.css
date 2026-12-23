@@ -120,6 +120,8 @@ html.ov-shell:not(#es) body .ov-shortcut[data-ov=analysis] > .ov-glyph:first-chi
 #coach-dialog-page .cd-attach { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
 #coach-dialog-page .cd-attach input { accent-color: #6bceba; cursor: pointer; }
 #coach-dialog-page .cd-preview-button { padding: 0; border: 0; background: transparent; color: #9dc9dc; }
+#coach-dialog-page .cd-local { color: var(--cd-teal) }
+#coach-dialog-page .cd-message-text { overflow-wrap:anywhere }
 #coach-dialog-page .cd-hint { margin-left: auto; font-size: 12px; color: #8da4b6; }
 #coach-dialog-page .cd-send,#coach-dialog-page .cd-stop { min-width: 88px; background: #ef5161; border-color: transparent; color: white; }
 #coach-dialog-page .cd-send:not(:disabled):hover { background: #ff6876; }

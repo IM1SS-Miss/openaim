@@ -53,13 +53,15 @@
     const feedback = el('p', 'cd-feedback');
     feedback.setAttribute('role', 'status');
     const note = el('p', 'cd-transfer');
-    tools.append(attachment, preview, hint, send, stop);
+    const local = button(L('离线分析', 'Offline (CN)'), analyzeLocal, 'cd-local');
+    tools.append(attachment, preview, hint, local, send, stop);
     compose.append(feedback, input, tools, note);
     container.append(head, messages, compose);
     if (focus) messages.before(focus);
     let history = [], busy = false, cfg = null, serial = 0, disposed = false;
     function changed() {
       preview.disabled = !include.checked || busy;
+      local.disabled = busy;
       note.textContent = include.checked ? L('发送时将问题、最近对话与训练摘要交给所选服务。关闭页面即清空对话。', 'Sending shares your message, recent chat and summary with this service. Closing clears the chat.') :
         L('仅发送问题和最近对话。如需排除之前的分析，请先清空对话。', 'Only your message and recent chat are sent. Clear chat to exclude earlier analysis.');
       send.textContent = cfg?.configured ? L('发送', 'Send') : L('配置 API', 'Set up API');
@@ -104,7 +106,7 @@
         config.textContent = L('API 配置', 'API settings');
         intro.textContent = cfg.configured ?
           L('可以从最近的训练和现有清单入手，选一个问题开始。', 'Choose a question about your recent training and playlists.') :
-          L('训练数据已留在本机。先配置模型，再发送问题获取建议。', 'Review your data locally. Set up a model to get advice.');
+          L('输入动作或点「离线分析」查看今日建议。无需配置 API。', 'Choose offline analysis for local guidance in Chinese.');
       } catch (err) {
         cfg = null;
         provider.textContent = L('配置不可用', 'Settings unavailable');
@@ -119,6 +121,35 @@
       messages.append(row);
       messages.scrollTop = messages.scrollHeight;
       return content;
+    }
+    async function analyzeLocal() {
+      if (busy || disposed) return;
+      const question = input.value.trim() || '根据我的训练数据今天练什么';
+      const id = ++serial;
+      busy = true;
+      changed();
+      feedback.textContent = '';
+      try {
+        const r = await window.__aimDesktop.aimAdvice(question, include.checked);
+        if (id !== serial || disposed) return;
+        const ref = r.matches[0]?.citation;
+        const data = include.checked && /本周|这周|近期|训练数据|训练记录|我的命中率/.test(question) ? await contextFor(question).catch(() => null) : null;
+        if (id !== serial || disposed) return;
+        welcome.remove();
+        bubble('user', question);
+        input.value = '';
+        const week = data?.week;
+        const weekly = week && ('本周 · ' + week.rounds + ' 轮，实练 ' + week.seconds + ' 秒。' +
+          (week.shots ? week.samples + ' 轮有准确枪数，合计 ' + week.hits + '/' + week.shots + '（' +
+            week.accuracy.toFixed(1) + '%）。不同场景合计仅供概览。' : '暂无可核对的命中数。'));
+        const content = bubble('assistant', [weekly, r.evidence, (ref || (!weekly && !r.evidence)) && r.answer,
+          ref && '资料置信度 · ' + r.matches[0].confidence.label + '。' + r.matches[0].confidence.reason,
+          ref && ref.kind + ' · ' + ref.title, ref?.url].filter(Boolean).join('\n'));
+        content.previousElementSibling.textContent = '离线分析 · 本条问答不加入联网历史';
+        if (r.plan) content.append(el('br'), button('打开枪法专项', () => window.__aimDesktop.openAimLab(question)));
+        messages.scrollTop = messages.scrollHeight;
+      } catch (err) { feedback.textContent = message(err); }
+      finally { if (id === serial) { busy = false; changed(); } }
     }
     async function submit(e) {
       e.preventDefault();

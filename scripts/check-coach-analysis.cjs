@@ -33,6 +33,13 @@ async function checkAnalysis({ js, find, until, click, capture, stored, win, rel
     await display(input);
     await until(find('.cd-status') + "?.dataset.ready==='no'");
     await capture('ai-initial');
+    await fill(input, '只在离线检查我的定位和本周训练数据');
+    await click('.cd-local');
+    await until(find('.cd-assistant .cd-message-text') + "?.textContent.includes('中位数')");
+    assert.equal(requests.length, 0);
+    assert.ok(await js(find('.cd-assistant .cd-message-text') + ".textContent.includes('本周')"));
+    assert.ok(await js(find('.cd-assistant .cd-message-text') + ".textContent.includes('个人判断')"));
+    await click('.cd-clear');
     await click('.cd-config');
     await until(find('#coach-api-dialog .ca-settings fieldset') + '?.disabled===false');
     assert.equal(await js(find('#dialog-api-provider') + '.value'), 'deepseek');
@@ -71,6 +78,8 @@ async function checkAnalysis({ js, find, until, click, capture, stored, win, rel
     assert.equal(summary.playlists[0].name, '测评复习');
     assert.ok(summary.projectCoverage.local > 100, 'local drill library included');
     assert.ok(summary.abilities.some(a => a.valid === 3));
+    assert.ok(summary.aimReference.evidence.includes('中位数'));
+    assert.ok(summary.aimReference.cards[0].source);
     assert.ok(summary.recent.length >= 8);
     await capture('ai-preview');
     await close('.cd-preview');
@@ -82,6 +91,8 @@ async function checkAnalysis({ js, find, until, click, capture, stored, win, rel
     await until(find('.cd-assistant .cd-message-text') + "?.textContent.includes('已分析')");
     assert.equal(requests[1].model, 'example-local');
     assert.ok(requests[1].messages.some(m => m.content.includes('测评复习')));
+    assert.ok(requests[1].messages.some(m => m.content.includes('aimReference')));
+    assert.ok(!JSON.stringify(requests[1]).includes('只在离线检查'));
     assert.equal(await js("document.querySelector('.cd-assistant .cd-message-text i')"), null);
     await capture('ai-answer');
     await fill(input, '继续分析');

@@ -47,6 +47,15 @@ async function check() {
       clientY: box.top + (i ? 0 : 205 * box.height / 440)
     }));`);
   assert.match(await js("document.querySelector('#history').innerText"), /1\/16/);
+  await waitFor("document.querySelector('.evidence')?.innerText.includes('1/16')");
+  await js("document.querySelector('#personal').click()");
+  await waitFor("document.querySelector('#results button')?.innerText.includes('采用建议')");
+  await js("document.querySelector('#results button').click()");
+  await js("for (let i=0;i<16;i++) document.querySelector('canvas').dispatchEvent(new PointerEvent('pointerdown'))");
+  assert.equal(await js("document.querySelector('#start').innerText"), '开始计划复测');
+  await js("document.querySelector('#start').click()");
+  assert.ok(await js("document.querySelector('aside').hidden"));
+  await js("document.querySelector('#cancel').click()");
   console.log('PASS offline retrieval, mode selection, retest, cancellation and 16 clicks', from);
   app.exit(0);
 }

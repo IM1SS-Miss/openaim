@@ -16,10 +16,18 @@ async function search(text, category = '') {
   $('query').value = text;
   $('category').value = category;
   const results = $('results');
-  const { answer, matches } = await window.aimLab.ask(text, category);
+  const { answer, matches, evidence, plan } = await window.aimLab.ask(text, category);
   if (request !== lookup) return;
   results.replaceChildren();
-  if (!matches.length) add(results, 'p', answer);
+  if (evidence) add(results, 'p', evidence).className = 'evidence';
+  if (plan) add(results,'button','采用建议并开始').onclick = () => {
+    if (round) return;
+    $('easy').checked = plan.easy;
+    select(plan.mode, false);
+    remaining = plan.rounds;
+    begin(false);
+  };
+  if (!matches.length && !evidence) add(results, 'p', answer);
   for (const [i, card] of matches.entries()) {
     const article = add(results, 'article', '');
     add(article, 'h3', card.title);
@@ -28,6 +36,8 @@ async function search(text, category = '') {
     add(more, 'summary', '可能原因与来源 · ' + card.knowledgeId);
     add(more, 'p', card.possibleCauses);
     const ref = card.citation;
+    add(article, 'footer', ref.kind);
+    add(article, 'p', '资料置信度 · ' + card.confidence.label + '。' + card.confidence.reason);
     add(more, 'p', ref.author + ' · ' + ref.title + '。' + ref.basis);
     add(more, 'p', ref.url);
     if (card.recommendedDrill && modes[card.recommendedDrill]) {
@@ -41,6 +51,9 @@ document.querySelector('form').onsubmit = e => {
   search($('query').value, $('category').value);
 };
 for (const b of $('examples').children) b.onclick = () => search(b.textContent);
+$('personal').onclick = () => search('根据我的成绩今天练什么');
+window.aimLab.onQuestion(text => { if (!round) search(text); });
+let remaining = null;
 
 function paint(target) {
   const { x, y, radius } = target;
@@ -73,6 +86,8 @@ function paint(target) {
 }
 function select(id, query = true) {
   if (round) return;
+  remaining = null;
+  $('start').textContent = '开始练习';
   mode = id;
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === id);
   $('title').textContent = modes[id].label;
@@ -97,6 +112,7 @@ function finish(aborted) {
   if (!round) return;
   cancelAnimationFrame(animation);
   const s = round.stats();
+  const next = remaining;
   round = null;
   lock(false);
   select(mode, false);
@@ -116,6 +132,15 @@ function finish(aborted) {
   row.textContent = modes[mode].label + (s.retest ? ' · 复测' : ' · 练习') +
     (s.easy ? ' · 简易　' : ' · 标准　') + result;
   history.prepend(row);
+  if (next !== null && !s.retest) {
+    remaining = next - 1;
+    $('start').textContent = remaining ? '继续练习' : '开始计划复测';
+    $('hint').textContent += remaining ? ' 计划还剩 1 轮练习和 1 轮复测。' : ' 下一轮是独立复测。';
+  }
+  const prior = lookup;
+  window.aimLab.record({ ...s, width: canvas.clientWidth }).then(() => {
+    if (!round && prior === lookup) search(modes[s.mode].query);
+  }).catch(() => { if (!round) $('hint').textContent = '本次记录未用于分析。'; });
 }
 function tick() {
   const ms = performance.now() - start;
@@ -161,7 +186,7 @@ window.onkeydown = e => {
 window.onkeyup = e => round?.key(e.code, false);
 window.onblur = () => finish(true);
 window.onresize = () => finish(true);
-$('start').onclick = () => begin(false);
+$('start').onclick = () => begin(remaining === 0);
 $('retest').onclick = () => begin(true);
 $('cancel').onclick = () => finish(true);
 $('easy').onchange = () => select(mode, false);

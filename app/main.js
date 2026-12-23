@@ -828,11 +828,14 @@ ipcMain.handle('aim:coach:ai', async (event, action, value) => {
     return { ok: true, value: await coachAI[action](value) };
   } catch (error) { return { ok: false, error: error.message || 'AI 请求失败。' }; }
 });
-ipcMain.handle('aim:coach:lab', event => {
+const aimLab = require('./aim-lab/window.cjs');
+ipcMain.handle('aim:coach:lab', (event, action, text, include) => {
   const frame = event.senderFrame;
   if (!frame || frame !== mainWindow?.webContents.mainFrame || new URL(frame.url).origin !== ORIGIN ||
       !/^\/aim\/?$/.test(new URL(frame.url).pathname)) throw Error('仅支持本机训练大厅。');
-  return require('./aim-lab/window.cjs').openLab(mainWindow);
+  const question = typeof text === 'string' ? text.slice(0,256) : '';
+  if (action === 'query') return aimLab.query(question, '', include === true);
+  return aimLab.openLab(mainWindow, true, question);
 });
 const coachSessions = new WeakMap();
 ipcMain.handle("aim:coach:export", async (event, raw) => {
@@ -873,6 +876,9 @@ ipcMain.handle("aim:coach:assessment", (event, raw, action) => {
     action.result = coachBridge.resultFor(trainingSet, action.result, app.getVersion());
   }
   const output = coachSessions.get(sender)({ ...trainingSet, available }, raw, action);
+  if (output.view && sender === mainWindow?.webContents) {
+    aimLab.assess(output.view, ['clear','restore'].includes(action.type));
+  }
   if (output.launch) checkDrill(output.launch.scene.shareCode);
   return output;
 });
@@ -1594,7 +1600,10 @@ function createWindow(url) {
     }
   });
 
-  win.webContents.on("did-navigate", () => coachSessions.delete(win.webContents));
+  win.webContents.on("did-navigate", () => {
+    coachSessions.delete(win.webContents);
+    if (win === mainWindow) aimLab.assess(null, true);
+  });
   win.loadURL(url);
   return win;
 }

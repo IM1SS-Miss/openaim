@@ -90,18 +90,25 @@
         box.replaceChildren(el('p', 'cd-error', message(err)), button(L('重试', 'Retry'), refresh));
       }
     }
-    function getContext(query) {
+    async function getContext(query) {
       if (!build) throw Error(L('请等训练记录加载完成，或取消勾选训练摘要。', 'Wait for records to load or turn off the summary.'));
-      return build(query);
+      const data = build(query);
+      const advice = await window.__aimDesktop.aimAdvice(query || '今天练什么', true);
+      data.aimReference = {
+        evidence: advice.evidence, plan: advice.plan?.label,
+        cards: advice.matches.map(({ knowledgeId, condition, correction, verificationMetric, citation, confidence }) =>
+          ({ knowledgeId, condition, correction, verificationMetric, source: citation.title, scope: citation.kind, confidence })),
+      };
+      return data;
     }
-    function preview(query) {
+    async function preview(query) {
       const dialog = el('dialog', 'cd-preview');
       dialog.setAttribute('data-aim-no-translate', '');
       dialog.setAttribute('aria-label', L('训练摘要预览', 'Training summary preview'));
       const title = el('div', 'cd-section-title');
       title.append(el('h3', '', L('训练摘要预览', 'Training summary preview')), button(L('返回', 'Back'), () => dialog.close()));
       dialog.append(title, el('p', 'cd-caption', L('下方是随当前问题附带的数据。最近 8 轮问答也会发送，不含密钥和完整存档。', 'The data below will accompany your question and up to 8 previous exchanges. No API key or full save is included.')));
-      try { dialog.append(el('pre', '', JSON.stringify(getContext(query), null, 2))); }
+      try { dialog.append(el('pre', '', JSON.stringify(await getContext(query), null, 2))); }
       catch (err) { dialog.append(el('p', 'cd-error', message(err))); }
       dialog.addEventListener('keydown', e => e.stopPropagation());
       dialog.addEventListener('close', () => dialog.remove(), { once: true });

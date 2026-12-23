@@ -12,9 +12,11 @@ test('M6 independent examples and gaps', t => {
     assert.ok(matches.length <= 3);
     if (!matches.some(m => m.knowledgeId === expected)) missed.push(text);
     if (matches.length) assert.ok(answer.includes('[' + matches[0].knowledgeId + ']'));
+    if (matches.length) assert.ok(['低','中'].includes(matches[0].confidence.label));
   }
   t.diagnostic('Top 3: ' + (cases.typical.length - missed.length) + '/' + cases.typical.length);
-  assert.ok(cases.typical.length >= 30 && missed.length <= 3, missed.join(', '));
+  assert.ok(cases.typical.length >= 62 && missed.length <= 3, missed.join(', '));
+  assert.deepEqual(new Set(cases.typical.map(c => c[1])), new Set(book.cards.map(c => c.knowledgeId)));
   assert.ok(cases.unsupported.length >= 10);
   for (const [text, filters] of cases.unsupported) assert.deepEqual(ask(text, filters).matches, [], text);
 });
