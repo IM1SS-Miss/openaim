@@ -1,7 +1,7 @@
 {
   "format": 1,
   "source": "F:\\无畏契约逆向\\exports\\skins_full",
-  "generatedAt": "2026-12-23T04:20:20.679Z",
+  "generatedAt": "2026-12-23T05:07:01.567Z",
   "items": [
     {
       "id": "attachments-reddot-artdeco",
@@ -1216,8 +1216,8 @@
       "json": 3,
       "wav": 0,
       "bytes": 44024677,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "shotguns-autoshotgun-luxury",
@@ -1888,8 +1888,8 @@
       "json": 6,
       "wav": 0,
       "bytes": 46287030,
-      "converted": false,
-      "status": "exported-ue-assets"
+      "converted": true,
+      "status": "converted"
     },
     {
       "id": "sniperrifles-boltsniper-fallen",

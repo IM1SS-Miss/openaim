@@ -8,7 +8,11 @@ const map = { AK:'vandal', Carbine:'bulldog', Burst:'bulldog', BattleRifle:'outl
 const walk = dir => { const out=[]; for (const item of fs.readdirSync(dir,{withFileTypes:true})) { const full=path.join(dir,item.name); if(item.isDirectory()) out.push(...walk(full)); else if(item.isFile()) out.push(full); } return out; };
 const rows=[];
 const customRoot = path.join(root, 'CustomSkins');
-const convertedAliases = { 'rifles-ak-dragon': 'dragon-vandal' };
+const convertedAliases = {
+  'rifles-ak-dragon': 'dragon-vandal',
+  'shotguns-autoshotgun-dragon': 'dragon-judge',
+  'sniperrifles-boltsniper-dragon': 'dragon-operator'
+};
 for (const entry of fs.readdirSync(source,{withFileTypes:true})) {
   if (!entry.isDirectory()) continue;
   const parts=entry.name.split('__'); if(parts.length<3) continue;
