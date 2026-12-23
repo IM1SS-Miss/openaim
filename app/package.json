@@ -9,6 +9,9 @@
   "scripts": {
     "prestart": "node ../scripts/build-scenarios.mjs",
     "start": "electron .",
+    "start:aim": "electron aim-lab",
+    "build:aim": "node ../scripts/build-aim.cjs",
+    "test:aim": "node --test ../scripts/test-cn-knowledge.cjs ../scripts/test-cn-drills.cjs && node ../scripts/check-aim-ui.cjs",
     "prebuild": "node ../scripts/build-scenarios.mjs && node ../scripts/content-list.mjs && node ../scripts/copy-vc-runtime.mjs",
     "build": "electron-builder --win portable nsis",
     "build:coach": "node ../scripts/build-coach-windows.cjs",
@@ -35,6 +38,7 @@
       "i18n/**/*",
       "package.json",
       "studio/**/*",
+      "aim-lab/**/*",
       "build/icon.ico",
       "!worker-trace-main.cjs",
       "!*.bak*",

@@ -828,6 +828,12 @@ ipcMain.handle('aim:coach:ai', async (event, action, value) => {
     return { ok: true, value: await coachAI[action](value) };
   } catch (error) { return { ok: false, error: error.message || 'AI 请求失败。' }; }
 });
+ipcMain.handle('aim:coach:lab', event => {
+  const frame = event.senderFrame;
+  if (!frame || frame !== mainWindow?.webContents.mainFrame || new URL(frame.url).origin !== ORIGIN ||
+      !/^\/aim\/?$/.test(new URL(frame.url).pathname)) throw Error('仅支持本机训练大厅。');
+  return require('./aim-lab/window.cjs').openLab(mainWindow);
+});
 const coachSessions = new WeakMap();
 ipcMain.handle("aim:coach:export", async (event, raw) => {
   if (new URL(event.senderFrame.url).origin !== ORIGIN) throw new Error("仅支持本地大厅");

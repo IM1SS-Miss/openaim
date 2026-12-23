@@ -155,6 +155,14 @@ async function checks(win) {
   console.log('PASS ' + lang + ' home, artwork, fresh profile and six sizes');
   win.setContentSize(1440, 900);
   await until('innerWidth === 1440');
+  await click('.ov-home [data-ov=lab]');
+  for (let i = 0; i < 60 && !win.getChildWindows().some(w => w.webContents.getURL().includes('aim-lab')); i++) await wait(50);
+  const lab = win.getChildWindows().find(w => w.webContents.getURL().includes('aim-lab'));
+  assert.ok(lab, 'Aim practice opened from coach home');
+  if (lab.webContents.isLoading()) await new Promise(resolve => lab.webContents.once('did-finish-load', resolve));
+  assert.equal(await lab.webContents.executeJavaScript("document.querySelectorAll('#modes button').length"), 4);
+  lab.close();
+  console.log('PASS aim practice from coach home');
   await click('.ov-home [data-ov=free]');
   await until(find('.es-ml.is-fan .es-ml-band.on'));
   await capture('map-picker');

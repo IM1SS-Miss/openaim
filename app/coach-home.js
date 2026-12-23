@@ -411,6 +411,7 @@
     shortcuts.replaceChildren();
     for (const [action, icon, label] of [
       ['free', 'target', L('自由训练', 'Free training')],
+      ['lab', 'point', L('枪法专项', 'Aim drills (CN)')],
       ['lists', 'list', L('训练清单', 'Playlists')],
       ['analysis', 'chat', L('对话分析', 'AI analysis')],
       ['scenes', 'layers', L('场景库', 'Scene library')],
@@ -529,6 +530,10 @@
       return coach.open('', page, b.dataset.index);
     }
     if (action === 'retry') return refresh();
+    if (action === 'lab') {
+      try { await window.__aimDesktop.openAimLab(); } catch (err) { showError(err); }
+      return;
+    }
     if (action === 'analysis') return coach.openAnalysis();
     if (action === 'scenes') return window.__aimScenes?.open();
     if (action === 'lists') { leave(); window.__aimPlaylist?.open(); return; }
