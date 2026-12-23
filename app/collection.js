@@ -204,9 +204,12 @@
     const groups = new Map();
     for (const item of usable) { if (!groups.has(item.weapon)) groups.set(item.weapon, []); groups.get(item.weapon).push(item); }
     const labels = { vandal: "Vandal", bulldog: "Bulldog", outlaw: "Outlaw", spectre: "Spectre", stinger: "Stinger", bucky: "Bucky", judge: "Judge", classic: "Classic", sheriff: "Sheriff", shorty: "Shorty", ghost: "Ghost", frenzy: "Frenzy", odin: "Odin", ares: "Ares", operator: "Operator", guardian: "Guardian", marshal: "Marshal" };
-    const rows = [...groups.entries()].sort((a,b) => (labels[a[0]] || a[0]).localeCompare(labels[b[0]])).map(([weapon, entries]) =>
-      "<div class=\"es-reverse-row\"><b>" + (labels[weapon] || weapon) + "</b><span>" + entries.length + " 个逆向皮肤资源</span><small>" + entries.reduce((n,x)=>n+x.glb,0) + " 个模型 · " + entries.reduce((n,x)=>n+x.png,0) + " 张贴图</small></div>").join("");
-    return "<section class=\"es-reverse-panel\" aria-label=\"逆向资产库\"><div class=\"es-reverse-head\"><div><b>逆向资产库</b><small>来自本机 UE 导出目录</small></div><button type=\"button\" data-library=\"reverse\">收起</button></div><p>已发现 " + usable.length + " 个枪械皮肤目录，覆盖 " + groups.size + " 种武器。资源包含 " + usable.reduce((n,x)=>n+x.glb,0) + " 个 GLB 模型和 " + usable.reduce((n,x)=>n+x.png,0) + " 张 PNG 贴图。</p><p class=\"es-reverse-note\">这些导出物还不是 openVaim 原生 .pack，暂不能直接装备。当前用于核对缺失清单和后续转换，避免把未转换资源伪装成可用皮肤。</p><div class=\"es-reverse-list\">" + rows + "</div></section>";
+    const converted = usable.filter(item => item.converted).length;
+    const rows = [...groups.entries()].sort((a,b) => (labels[a[0]] || a[0]).localeCompare(labels[b[0]])).map(([weapon, entries]) => {
+      const ready = entries.filter(item => item.converted).length;
+      return "<div class=\"es-reverse-row\"><b>" + (labels[weapon] || weapon) + "</b><span>" + entries.length + " 个逆向皮肤资源" + (ready ? " · " + ready + " 个可装备" : "") + "</span><small>" + entries.reduce((n,x)=>n+x.glb,0) + " 个模型 · " + entries.reduce((n,x)=>n+x.png,0) + " 张贴图</small></div>";
+    }).join("");
+    return "<section class=\"es-reverse-panel\" aria-label=\"逆向资产库\"><div class=\"es-reverse-head\"><div><b>逆向资产库</b><small>来自本机 UE 导出目录</small></div><button type=\"button\" data-library=\"reverse\">收起</button></div><p>已发现 " + usable.length + " 个枪械皮肤目录，覆盖 " + groups.size + " 种武器。资源包含 " + usable.reduce((n,x)=>n+x.glb,0) + " 个 GLB 模型和 " + usable.reduce((n,x)=>n+x.png,0) + " 张 PNG 贴图，其中 " + converted + " 个已转换为可装备皮肤。</p><p class=\"es-reverse-note\">已转换资源会出现在对应武器的皮肤列表中。其余导出物仍处于待转换状态。</p><div class=\"es-reverse-list\">" + rows + "</div></section>";
   }
 
   async function browse(refresh=false,keepPreview=false) {
